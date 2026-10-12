@@ -1,0 +1,10 @@
+# Mobile-only Expo upload. Never include local secrets, backend data or original briefs.
+node_modules/
+.env
+.env.*
+!.env.example
+.expo/
+dist/
+coverage/
+*.log
+audit-report.json

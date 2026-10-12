@@ -1,0 +1,46 @@
+{
+  "expo": {
+    "name": "Avello",
+    "slug": "avello",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.avello.interpreter"
+    },
+    "android": {
+      "package": "com.avello.interpreter",
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Avello uses your microphone to interpret your shared conversation.",
+          "enableBackgroundRecording": false,
+          "enableBackgroundPlayback": false
+        }
+      ],
+      "expo-secure-store"
+    ],
+    "extra": {
+      "privacy": "Audio is sent to the configured interpretation backend when you speak.",
+      "eas": {
+        "projectId": "1653a61f-3e91-4040-abcd-e69cc7141541"
+      }
+    },
+    "owner": "exsonlogistics",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/1653a61f-3e91-4040-abcd-e69cc7141541"
+    }
+  }
+}

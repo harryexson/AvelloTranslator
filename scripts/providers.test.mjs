@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {interpret, ServiceError} from '../apps/api/providers.mjs';
+const body={id:'test',text:'Hello',source:'en',pair:['en','es'],mode:'Everyday'};
+const makeSession=()=>({version:0,context:[]});
+const providers={recognition:{transcribe:async()=>({text:'Hello',seconds:1})},translation:{translate:async()=>({source:'en',target:'es',translation:'Hola',tokens:7})},speech:{speak:async()=>Buffer.from('test audio')}};
+test('orchestrator preserves original and records actual stage metrics',async()=>{const s=makeSession();const r=await interpret(body,s,providers);assert.equal(r.original,'Hello');assert.equal(r.translation,'Hola');assert.equal(r.usage.translationTokens,7);assert.equal(s.context.length,1);assert.ok(r.timings.translationMs>=0);});
+test('speech failure preserves translation without fabricated audio',async()=>{const r=await interpret(body,makeSession(),{...providers,speech:{speak:async()=>{throw new ServiceError('Audio unavailable');}}});assert.equal(r.audio,null);assert.equal(r.translation,'Hola');assert.equal(r.audioError,'Audio unavailable');});
+test('empty transcription never invokes translation',async()=>{let called=false;await assert.rejects(interpret({...body,audio:'AA==',mime:'audio/mp4'},makeSession(),{...providers,recognition:{transcribe:async()=>({text:'',seconds:0})},translation:{translate:async()=>{called=true;}}}),/No clear speech/);assert.equal(called,false);});
+test('clearing context while speech is in flight cannot resurrect it',async()=>{const session=makeSession();await interpret(body,session,{...providers,speech:{speak:async()=>{session.version++;return Buffer.from('audio');}}});assert.equal(session.context.length,0);});
+test('conversation context is bounded to six completed turns',async()=>{const s=makeSession();for(let i=0;i<10;i++)await interpret(body,s,providers);assert.equal(s.context.length,6);});
+test('canceled turn does not append context',async()=>{const abort=new AbortController();abort.abort();const s=makeSession();await interpret(body,s,providers,abort.signal);assert.equal(s.context.length,0);});

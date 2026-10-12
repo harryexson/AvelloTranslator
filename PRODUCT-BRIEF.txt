@@ -1,0 +1,2130 @@
+============================================================
+SPEAKBRIDGE
+YOUR AI INTERPRETER
+============================================================
+
+PRODUCT TAGLINE:
+
+"Break the language barrier."
+
+ALTERNATE MARKETING TAGLINES:
+
+"Talk to anyone. Be understood."
+
+"Speak your language. Understand theirs."
+
+"Conversations without language barriers."
+
+"One conversation. Two languages. No barrier."
+
+"Meet someone new. Start talking."
+
+============================================================
+IMPORTANT PRODUCT POSITIONING
+============================================================
+
+DO NOT BUILD SPEAKBRIDGE AS A SIMPLE TRANSLATION APP.
+
+SpeakBridge is an AI-powered real-time interpreter designed to
+help two people communicate naturally when they do not speak
+the same language.
+
+The fundamental product concept is:
+
+PERSON A
+speaks their language
+        ↓
+SPEAKBRIDGE
+understands + interprets
+        ↓
+PERSON B
+hears the message in their language
+
+Then:
+
+PERSON B
+speaks their language
+        ↓
+SPEAKBRIDGE
+understands + interprets
+        ↓
+PERSON A
+hears the message in their language
+
+The application should make the experience feel like there is
+a professional interpreter sitting between the two people.
+
+The user should NOT feel like they are repeatedly translating
+sentences.
+
+They should feel like they are simply having a conversation.
+
+============================================================
+THE CORE PROBLEM
+============================================================
+
+Language barriers create awkwardness, hesitation, isolation,
+confusion and missed opportunities.
+
+Examples:
+
+A traveler meets someone who needs directions.
+
+A customer enters a restaurant and cannot communicate with the
+server.
+
+A hotel guest cannot explain what they need to the front desk.
+
+A person encounters a stranger who needs help.
+
+A customer and business employee cannot understand one another.
+
+A church member speaks one language while a visitor speaks
+another.
+
+A teacher needs to communicate with a parent who speaks another
+language.
+
+A business employee needs to communicate with a customer.
+
+A worker needs to communicate with a supervisor.
+
+A person needs assistance but cannot explain the situation
+because of a language barrier.
+
+SpeakBridge exists to remove that barrier.
+
+============================================================
+THE PRODUCT PROMISE
+============================================================
+
+The user should immediately understand:
+
+"I speak my language."
+
+"They speak theirs."
+
+"SpeakBridge allows us to understand each other."
+
+That is the central product value.
+
+Do not lead marketing with:
+
+"Translate 150 languages."
+
+Do not make the primary experience about translation
+technology.
+
+Lead with:
+
+"Talk to anyone."
+
+"Be understood."
+
+"Break the language barrier."
+
+============================================================
+PRIMARY USER EXPERIENCE
+============================================================
+
+The application must be extremely simple.
+
+A new user opens SpeakBridge.
+
+The home screen should prominently display:
+
+------------------------------------------------------------
+
+                    SPEAKBRIDGE
+
+                 YOUR AI INTERPRETER
+
+              "Break the language barrier."
+
+------------------------------------------------------------
+
+                  [ START CONVERSATION ]
+
+------------------------------------------------------------
+
+Additional options:
+
+Recent Conversations
+Travel Mode
+Business Mode
+Settings
+
+Do not overwhelm the user with menus.
+
+The primary action must be:
+
+START CONVERSATION.
+
+============================================================
+CONVERSATION SETUP
+============================================================
+
+When the user taps:
+
+START CONVERSATION
+
+display:
+
+WHO ARE YOU SPEAKING WITH?
+
+Your language:
+
+[ English ▼ ]
+
+Their language:
+
+[ Spanish ▼ ]
+
+                    [ ⇄ ]
+
+The swap button changes the direction.
+
+Then:
+
+              [ START TALKING ]
+
+============================================================
+THE MAGIC MOMENT
+============================================================
+
+The application should get the user from:
+
+"Who are you talking to?"
+
+to:
+
+"Start speaking."
+
+in seconds.
+
+Do not require complicated configuration.
+
+Do not make users create a profile before trying the
+core experience unless authentication is absolutely necessary.
+
+Allow users to experience the core value immediately.
+
+============================================================
+CONVERSATION MODE
+============================================================
+
+Conversation Mode is the heart of SpeakBridge.
+
+Example:
+
+USER A SPEAKS ENGLISH:
+
+"Excuse me. Can you tell me where the train station is?"
+
+SpeakBridge detects the speech.
+
+The application:
+
+1. Captures audio.
+2. Detects the end of speech.
+3. Transcribes the speech.
+4. Determines/validates the source language.
+5. Understands conversational context.
+6. Translates the message.
+7. Generates natural speech.
+8. Speaks the translated message to Person B.
+9. Displays both original and translated text.
+10. Returns to listening mode.
+
+Person B responds in Spanish.
+
+SpeakBridge automatically:
+
+1. Detects Spanish.
+2. Captures the response.
+3. Transcribes it.
+4. Understands the response.
+5. Translates it into English.
+6. Speaks the English translation.
+7. Displays both languages.
+8. Returns to listening mode.
+
+Continue indefinitely until the conversation ends.
+
+============================================================
+THE APPLICATION SHOULD FEEL LIKE:
+============================================================
+
+Person A:
+
+"Hi, I'm looking for the train station."
+
+              ↓
+
+SpeakBridge:
+
+"Hola, estoy buscando la estación de tren."
+
+              ↓
+
+Person B:
+
+"Está a dos blocks de aquí."
+
+              ↓
+
+SpeakBridge:
+
+"It's two blocks from here."
+
+              ↓
+
+Person A:
+
+"Thank you."
+
+              ↓
+
+SpeakBridge:
+
+"Gracias."
+
+The users should not have to manually configure every sentence.
+
+============================================================
+AUTOMATIC CONVERSATION MODE
+============================================================
+
+Provide:
+
+AUTO CONVERSATION
+
+When enabled, SpeakBridge continuously monitors for speech.
+
+Use:
+
+Voice Activity Detection
+Speech Detection
+Silence Detection
+Turn Detection
+
+When one person finishes speaking:
+
+Stop listening
+→ Transcribe
+→ Translate
+→ Generate speech
+→ Play translation
+→ Resume listening
+
+The goal is a fluid conversation.
+
+============================================================
+MANUAL SPEAK MODE
+============================================================
+
+Provide:
+
+             [ HOLD TO SPEAK ]
+
+The user can press and hold the microphone.
+
+While pressed:
+
+             🎤 LISTENING...
+
+When released:
+
+             PROCESSING...
+
+Then:
+
+             TRANSLATING...
+
+Then:
+
+             🔊 SPEAKING...
+
+After playback:
+
+             READY
+
+Manual mode must always be available as a fallback.
+
+============================================================
+CONVERSATION CONTEXT
+============================================================
+
+This is a major differentiator.
+
+Do not treat every sentence as an isolated translation.
+
+The AI should understand the context of the current conversation.
+
+Example:
+
+Person A:
+
+"Where is the hotel?"
+
+Person B:
+
+"It's about five minutes from here."
+
+The AI should understand what "it" refers to.
+
+Example:
+
+Person A:
+
+"How much does it cost?"
+
+The system should use the conversation context to understand
+what "it" refers to.
+
+However:
+
+DO NOT invent information.
+
+DO NOT change the speaker's intended meaning.
+
+The original meaning must always take priority.
+
+============================================================
+CONVERSATION TRANSCRIPT
+============================================================
+
+Display a conversation timeline.
+
+Example:
+
+------------------------------------------------------------
+
+🇺🇸 YOU
+
+"Where is the nearest restaurant?"
+
+🔊
+
+🇪🇸 TRANSLATION
+
+"¿Dónde está el restaurante más cercano?"
+
+------------------------------------------------------------
+
+🇪🇸 THEM
+
+"Está a cinco minutos caminando."
+
+🔊
+
+🇺🇸 TRANSLATION
+
+"It's a five-minute walk."
+
+------------------------------------------------------------
+
+Each exchange should provide:
+
+Replay
+Copy
+Edit transcription
+Delete
+
+============================================================
+REPLAY
+============================================================
+
+Every translated response should have:
+
+[ 🔊 REPLAY ]
+
+The user can replay the translated sentence.
+
+============================================================
+LANGUAGE SELECTION
+============================================================
+
+Support a large language library.
+
+Initial languages should include at least:
+
+English
+Spanish
+French
+Italian
+German
+Portuguese
+Dutch
+Chinese
+Japanese
+Korean
+Arabic
+Hindi
+Vietnamese
+Thai
+Turkish
+Greek
+Polish
+Russian
+Ukrainian
+Hebrew
+Indonesian
+Swedish
+Norwegian
+Danish
+Finnish
+
+Architect the system so additional languages can be added
+without modifying the core application.
+
+Create a centralized language registry.
+
+Each language should contain:
+
+language name
+language code
+speech recognition support
+translation support
+text-to-speech support
+available voices
+voice characteristics
+
+============================================================
+LANGUAGE AUTO-DETECTION
+============================================================
+
+Where technically reliable, automatically identify which
+language is being spoken.
+
+Example:
+
+Person A selected:
+
+English
+
+Person B selected:
+
+Spanish
+
+If SpeakBridge detects Spanish while listening to Person B,
+automatically translate Spanish → English.
+
+If it detects English:
+
+translate English → Spanish.
+
+However, do not rely exclusively on automatic detection.
+
+Provide manual language override.
+
+============================================================
+SWAP LANGUAGES
+============================================================
+
+Provide:
+
+              [ ⇄ SWAP ]
+
+Example:
+
+English ↔ Spanish
+
+becomes:
+
+Spanish ↔ English
+
+Update the conversation direction immediately.
+
+============================================================
+SPECIALIZED MODES
+============================================================
+
+This is an important future differentiator.
+
+Do not make the application only a generic translator.
+
+Create a Mode architecture.
+
+Initial modes:
+
+1. GENERAL
+2. TRAVEL
+3. RESTAURANT
+4. HOTEL
+5. BUSINESS
+6. CUSTOMER SERVICE
+7. CHURCH / MINISTRY
+8. SCHOOL / FAMILY
+9. WORKPLACE
+10. EMERGENCY
+
+Additional modes can be added later.
+
+Each mode may provide contextual vocabulary and conversational
+guidance.
+
+============================================================
+TRAVEL MODE
+============================================================
+
+Travel Mode should help users communicate with:
+
+Hotels
+Restaurants
+Taxi/Rideshare drivers
+Airports
+Tour guides
+Stores
+Tourist attractions
+Local residents
+
+Example:
+
+"Where can I exchange money?"
+
+"How do I get to the airport?"
+
+"Is there a pharmacy nearby?"
+
+============================================================
+RESTAURANT MODE
+============================================================
+
+Useful for:
+
+Ordering food
+Dietary restrictions
+Allergies
+Menu questions
+Payment
+Special requests
+
+Example:
+
+"I am allergic to peanuts."
+
+The system should preserve the seriousness of the statement
+and accurately translate it.
+
+============================================================
+HOTEL MODE
+============================================================
+
+Examples:
+
+"I need extra towels."
+
+"My air conditioner isn't working."
+
+"What time is breakfast?"
+
+"Can I check out late?"
+
+============================================================
+BUSINESS MODE
+============================================================
+
+Business Mode should allow employees and customers to have
+multilingual conversations.
+
+Potential use cases:
+
+Sales
+Customer service
+Front desk
+Retail
+Meetings
+Employee communication
+
+============================================================
+CHURCH / MINISTRY MODE
+============================================================
+
+This mode should support communication between:
+
+Pastors
+Visitors
+Members
+Volunteers
+Families
+Small groups
+
+Examples:
+
+"Would you like someone to pray with you?"
+
+"What ministry are you interested in?"
+
+"Would you like information about our church?"
+
+The goal is not to create theological interpretation.
+
+It is simply to provide contextual communication assistance.
+
+============================================================
+SCHOOL / FAMILY MODE
+============================================================
+
+Allow:
+
+Teachers ↔ Parents
+
+Schools ↔ Families
+
+Staff ↔ Students
+
+Example:
+
+"Your child's teacher would like to speak with you."
+
+============================================================
+WORKPLACE MODE
+============================================================
+
+Support communication between:
+
+Employees
+Supervisors
+Customers
+Contractors
+Workers
+
+============================================================
+MEDICAL MODE
+============================================================
+
+Include only with strong safety disclaimers.
+
+Medical Mode may help users communicate basic information.
+
+However:
+
+SpeakBridge is NOT a medical interpreter replacement.
+
+It must not claim medical interpretation certification.
+
+It must clearly state that qualified human interpreters should
+be used where legally or medically required.
+
+============================================================
+EMERGENCY MODE
+============================================================
+
+Emergency Mode may provide basic communication assistance.
+
+However:
+
+SpeakBridge must clearly state that users should contact
+appropriate emergency services.
+
+Do not claim that the application guarantees accurate emergency
+communication.
+
+============================================================
+BUSINESS / ORGANIZATIONAL PRODUCT
+============================================================
+
+The same technology should support organizations.
+
+Potential customers:
+
+Hotels
+Restaurants
+Hospitals
+Clinics
+Churches
+Schools
+Retail stores
+Airports
+Transportation companies
+Government offices
+Real estate companies
+Customer service departments
+Social service organizations
+
+The value proposition:
+
+"Your staff don't need to speak every language."
+
+"Give your employees an AI interpreter."
+
+============================================================
+BUSINESS MODE
+============================================================
+
+Business users should be able to:
+
+Create an organization
+Invite employees
+Manage devices
+Manage language availability
+Set usage limits
+View usage
+Manage subscriptions
+Configure specialized vocabulary
+Manage privacy settings
+
+============================================================
+SHARED DEVICE MODE
+============================================================
+
+Create a simple mode designed for:
+
+Hotel front desk
+Restaurant counter
+Church welcome desk
+School office
+Retail counter
+Customer service desk
+
+Example:
+
+             SPEAKBRIDGE
+
+         LANGUAGE A
+         English
+
+              ⇄
+
+         LANGUAGE B
+         Spanish
+
+         [ START CONVERSATION ]
+
+This allows an employee to hand the device to a customer.
+
+============================================================
+BUSINESS VALUE PROPOSITION
+============================================================
+
+Do NOT market the business product as:
+
+"Replace your human interpreters."
+
+Instead:
+
+"Give your team instant communication assistance when a
+language barrier appears."
+
+The product should be positioned as:
+
+Affordable
+Immediate
+Accessible
+Easy to deploy
+Cross-platform
+Available on demand
+
+Where professional human interpretation is required,
+organizations should continue using qualified interpreters.
+
+============================================================
+FUTURE PHONE CALL MODE
+============================================================
+
+Architect the system so that future versions can support:
+
+Person A
+phone
+↓
+SpeakBridge
+↓
+translation
+↓
+Person B
+phone
+
+and the reverse direction.
+
+DO NOT make phone-call interpretation part of the MVP unless
+the architecture supports it cleanly.
+
+Prepare the architecture for future expansion.
+
+============================================================
+FUTURE WEARABLE / EARPHONE MODE
+============================================================
+
+The architecture should eventually support:
+
+Bluetooth earbuds
+Headphones
+Smart glasses
+Wearables
+
+Potential future experience:
+
+Person A hears the translated response through their earbud.
+
+Person B hears the translated response through theirs.
+
+This is NOT required for MVP.
+
+============================================================
+SPEECH-TO-TEXT
+============================================================
+
+Implement real speech recognition.
+
+DO NOT simulate speech recognition.
+
+Pipeline:
+
+Microphone
+↓
+Voice Activity Detection
+↓
+Speech Recognition
+↓
+Transcript
+↓
+Translation
+↓
+Text-to-Speech
+↓
+Audio Playback
+
+The system must handle:
+
+Accents
+Natural speech
+Pauses
+Background noise
+Short sentences
+Long sentences
+Questions
+Numbers
+Addresses
+Names
+
+============================================================
+TRANSLATION ENGINE
+============================================================
+
+Create a provider abstraction.
+
+Example architecture:
+
+TranslationProvider
+
+Implement provider adapters such as:
+
+OpenAITranslationProvider
+
+Future providers can be added without rewriting the application.
+
+Do not tightly couple the entire application to one vendor.
+
+============================================================
+AI MODEL ROUTING
+============================================================
+
+Design the backend so that different AI models can be used
+depending on the task.
+
+Do not automatically use the most expensive model for every
+request.
+
+For example:
+
+Speech recognition
+→ optimized speech model
+
+Standard translation
+→ optimized translation model
+
+Complex contextual interpretation
+→ higher intelligence model
+
+Text-to-speech
+→ optimized voice model
+
+The goal is:
+
+HIGH QUALITY
++
+LOW LATENCY
++
+LOW COST
+
+============================================================
+LATENCY
+============================================================
+
+Latency is critical.
+
+The user should not feel like they are waiting for an AI
+application after every sentence.
+
+Optimize:
+
+Speech detection
+Speech recognition
+Translation
+Text-to-speech
+Audio playback
+
+Use streaming where technically appropriate.
+
+The target should be a conversational experience rather than
+a batch translation experience.
+
+============================================================
+AUDIO MANAGEMENT
+============================================================
+
+Support:
+
+Phone speaker
+Phone earpiece
+Bluetooth headphones
+Bluetooth speakers
+Wired headphones
+
+Handle:
+
+Audio interruptions
+Phone calls
+Notifications
+Audio focus
+Microphone state
+Speaker state
+
+Prevent the AI from hearing and translating its own generated
+voice.
+
+============================================================
+FEEDBACK LOOP PROTECTION
+============================================================
+
+This is extremely important.
+
+When SpeakBridge speaks the translated sentence, the microphone
+must not accidentally interpret that generated speech as a new
+user utterance.
+
+Implement appropriate:
+
+Audio state management
+Echo cancellation
+Playback detection
+Microphone muting/delays
+Voice activity controls
+
+============================================================
+NOISE HANDLING
+============================================================
+
+The application should work in realistic environments:
+
+Restaurants
+Airports
+Hotels
+Stores
+Churches
+Schools
+Vehicles
+Outdoor locations
+
+When confidence is low:
+
+"I didn't quite catch that. Please try again."
+
+Do NOT invent a translation when speech cannot be reliably
+understood.
+
+============================================================
+TRANSLATION CONFIDENCE
+============================================================
+
+Where possible, determine speech/transcription confidence.
+
+If confidence is low:
+
+"Please repeat that."
+
+or:
+
+"I may have misunderstood. Please try again."
+
+Never present an uncertain translation as guaranteed fact.
+
+============================================================
+PRIVACY
+============================================================
+
+Privacy should be a major product feature.
+
+Clearly disclose:
+
+Whether audio is stored
+Whether transcripts are stored
+Whether translations are stored
+How long information is retained
+Which third-party services process information
+Whether information is used for AI training
+
+Default toward minimal data retention.
+
+Do not permanently store microphone recordings unless the user
+explicitly enables a feature requiring it.
+
+Provide:
+
+Delete Conversation
+
+Delete All History
+
+Clear Session
+
+============================================================
+SECURITY
+============================================================
+
+Never put private API credentials in the mobile application.
+
+NEVER expose:
+
+OpenAI API keys
+Translation provider keys
+Database passwords
+Payment secrets
+JWT secrets
+
+The mobile application communicates with a secure backend.
+
+Implement:
+
+Authentication
+Authorization
+Rate limiting
+Usage limits
+Abuse prevention
+Secure token handling
+Encryption in transit
+Secure local storage
+
+============================================================
+BACKEND ARCHITECTURE
+============================================================
+
+Recommended architecture:
+
+                MOBILE APP
+                    |
+                    ↓
+              SECURE API
+                    |
+          ┌─────────┴─────────┐
+          ↓                   ↓
+   AUTHENTICATION        USAGE CONTROL
+          |                   |
+          └─────────┬─────────┘
+                    ↓
+            CONVERSATION ENGINE
+                    |
+          ┌─────────┼─────────┐
+          ↓         ↓         ↓
+       SPEECH   TRANSLATION  CONTEXT
+          |         |         |
+          └─────────┼─────────┘
+                    ↓
+              TEXT TO SPEECH
+                    |
+                    ↓
+                MOBILE APP
+
+Use a modular architecture.
+
+============================================================
+DATABASE
+============================================================
+
+If persistence is enabled, store:
+
+User
+Organization
+Subscription
+Conversation
+ConversationParticipant
+ConversationMessage
+Language
+UsageRecord
+Device
+BusinessSettings
+
+Do not store raw audio by default.
+
+============================================================
+USAGE METERING
+============================================================
+
+Track:
+
+Translation minutes
+Speech recognition minutes
+Translation requests
+Text-to-speech usage
+Conversation sessions
+Characters/tokens where relevant
+
+The system must support configurable usage limits.
+
+============================================================
+CONSUMER PRICING ARCHITECTURE
+============================================================
+
+Do not hard-code prices.
+
+Create configurable plans.
+
+Initial suggested structure:
+
+FREE
+
+Limited monthly conversation minutes.
+
+PLUS
+
+Approximately $4.99/month.
+
+PRO
+
+Approximately $9.99/month.
+
+POWER
+
+Approximately $19.99/month.
+
+TRAVEL PASS
+
+One-time purchase for a fixed amount of translation minutes.
+
+The exact minutes and pricing must be determined after real
+AI cost benchmarking.
+
+============================================================
+BUSINESS PRICING
+============================================================
+
+Support configurable business plans.
+
+Potential structure:
+
+Business Starter
+$29-$49/month
+
+Business
+$79-$99/month
+
+Enterprise
+Custom pricing
+
+Pricing should be based on:
+
+Locations
+Users/devices
+Translation minutes
+Features
+Administration
+
+Do not promise unlimited usage until actual cost economics
+have been validated.
+
+============================================================
+TRAVEL PASS
+============================================================
+
+Provide a non-subscription option.
+
+Example:
+
+Travel Pass
+$4.99
+
+or
+
+$9.99
+
+for a fixed amount of translation time.
+
+This is important for travelers who only need SpeakBridge
+temporarily.
+
+============================================================
+PAYMENT ARCHITECTURE
+============================================================
+
+Support:
+
+Apple App Store subscriptions
+Google Play subscriptions
+Compliant in-app purchases
+
+Business subscriptions may use an appropriate web billing
+system where legally/platform permitted.
+
+Do not circumvent Apple or Google payment policies.
+
+============================================================
+FREE EXPERIENCE
+============================================================
+
+The free experience must be useful.
+
+Do not cripple the application so badly that users cannot
+understand its value.
+
+The objective is:
+
+Let users experience the "magic."
+
+Then convert users who need more usage.
+
+============================================================
+ONBOARDING
+============================================================
+
+Keep onboarding short.
+
+Screen 1:
+
+SPEAKBRIDGE
+
+"Break the language barrier."
+
+Screen 2:
+
+"Speak your language."
+
+Screen 3:
+
+"They speak theirs."
+
+Screen 4:
+
+"SpeakBridge helps you understand each other."
+
+Screen 5:
+
+[ START YOUR FIRST CONVERSATION ]
+
+============================================================
+MARKETING PHILOSOPHY
+============================================================
+
+The marketing must focus on the HUMAN PROBLEM.
+
+Do not primarily market:
+
+"AI translation."
+
+Do not primarily market:
+
+"100+ languages."
+
+Do not primarily market:
+
+"Advanced speech recognition."
+
+Those are features.
+
+The emotional benefit is:
+
+"Now you can talk to someone you couldn't communicate with
+before."
+
+============================================================
+MARKETING MESSAGE
+============================================================
+
+Primary message:
+
+"Talk to anyone. Be understood."
+
+Supporting message:
+
+"SpeakBridge breaks the language barrier so two people can
+have a real conversation—even when they don't speak the same
+language."
+
+============================================================
+MARKETING SCENARIO #1
+============================================================
+
+A traveler meets someone who is lost.
+
+The person speaks another language.
+
+Normally:
+
+Awkward gestures
+Confusion
+Pointing
+Frustration
+
+With SpeakBridge:
+
+Open app
+Select languages
+Start conversation
+
+The stranger explains what they need.
+
+SpeakBridge interprets.
+
+The user helps them.
+
+Marketing message:
+
+"Sometimes a stranger just needs someone who can understand."
+
+============================================================
+MARKETING SCENARIO #2
+============================================================
+
+Restaurant.
+
+Customer speaks Spanish.
+
+Server speaks English.
+
+Instead of:
+
+"I don't understand."
+
+They use SpeakBridge.
+
+They communicate naturally.
+
+Marketing message:
+
+"Good service shouldn't get lost in translation."
+
+============================================================
+MARKETING SCENARIO #3
+============================================================
+
+Hotel.
+
+Guest speaks another language.
+
+Front desk employee does not.
+
+SpeakBridge allows them to communicate immediately.
+
+Marketing message:
+
+"Every guest deserves to be understood."
+
+============================================================
+MARKETING SCENARIO #4
+============================================================
+
+Church.
+
+A visitor speaks another language.
+
+A volunteer wants to welcome them.
+
+SpeakBridge helps them communicate.
+
+Marketing message:
+
+"Welcome everyone."
+
+============================================================
+MARKETING SCENARIO #5
+============================================================
+
+Business.
+
+A customer needs help.
+
+The employee doesn't speak the customer's language.
+
+Instead of sending them away:
+
+Open SpeakBridge.
+
+Conversation begins.
+
+Marketing message:
+
+"Don't let language stand between you and your customer."
+
+============================================================
+MARKETING SCENARIO #6
+============================================================
+
+STRANGER-TO-STRANGER.
+
+This should be one of the strongest consumer marketing
+messages.
+
+Someone approaches you.
+
+They need help.
+
+You don't speak their language.
+
+Instead of walking away:
+
+"Let's use SpeakBridge."
+
+This is the emotional center of the brand.
+
+============================================================
+BRAND POSITIONING
+============================================================
+
+SpeakBridge should be positioned as:
+
+AN AI INTERPRETER
+
+NOT:
+
+A dictionary.
+
+NOT:
+
+A phrasebook.
+
+NOT:
+
+A text translator.
+
+NOT:
+
+A translation utility.
+
+The product category should feel like:
+
+"On-demand communication."
+
+============================================================
+COMPETITIVE POSITIONING
+============================================================
+
+Do not claim:
+
+"Google Translate can't do this."
+
+Do not make unsupported claims about competitors.
+
+Instead position SpeakBridge around:
+
+Conversation-first design
+Two-person experience
+Interpreter-style workflow
+Context-aware conversations
+Specialized modes
+Business deployment
+Privacy
+Ease of use
+Cross-platform experience
+
+The goal is not necessarily to have more features.
+
+The goal is to provide a better experience for the specific
+job:
+
+"Help two people communicate."
+
+============================================================
+ACCESSIBILITY
+============================================================
+
+Support:
+
+Large buttons
+Dynamic text
+Screen readers
+High contrast
+Haptic feedback
+Clear audio controls
+Visual speech indicators
+
+The application must remain usable by people with varying
+levels of technical ability.
+
+============================================================
+APP DESIGN
+============================================================
+
+The interface should be:
+
+Modern
+Warm
+Trustworthy
+Simple
+International
+Human
+
+Avoid:
+
+Technical dashboards
+Overly complex controls
+Too many menus
+Cluttered screens
+
+The primary screen should make the next action obvious.
+
+============================================================
+CONVERSATION VISUALIZATION
+============================================================
+
+Use subtle visual states:
+
+🎤 LISTENING
+
+      ↓
+
+PROCESSING
+
+      ↓
+
+TRANSLATING
+
+      ↓
+
+🔊 SPEAKING
+
+      ↓
+
+READY
+
+Use animation to make the system feel alive.
+
+============================================================
+ACCESS TO ORIGINAL TEXT
+============================================================
+
+Always allow users to see the original statement.
+
+Example:
+
+Original:
+"¿Dónde está la estación?"
+
+Translation:
+"Where is the station?"
+
+This provides transparency and allows users to recognize
+potential translation problems.
+
+============================================================
+IMPORTANT SAFETY REQUIREMENTS
+============================================================
+
+Do not claim perfect translation.
+
+Do not claim professional certification.
+
+Do not claim legal or medical interpreter equivalence.
+
+For medical, legal, emergency and other high-stakes situations,
+clearly state that qualified human interpreters or professionals
+may be required.
+
+The application is an AI communication assistance tool.
+
+============================================================
+MVP SCOPE
+============================================================
+
+The MVP MUST provide a real working experience.
+
+Required:
+
+1. iOS application
+2. Android application
+3. Language selection
+4. Two-person conversation mode
+5. Real microphone input
+6. Real speech recognition
+7. Real translation
+8. Real text-to-speech
+9. Automatic conversation mode
+10. Manual press-and-hold mode
+11. Language auto-detection where supported
+12. Language swap
+13. Conversation transcript
+14. Replay
+15. Conversation context
+16. Usage metering
+17. Secure backend
+18. API key protection
+19. Error handling
+20. Privacy controls
+21. Free usage tier
+22. Subscription architecture
+23. Travel pass architecture
+24. Business-mode foundation
+
+============================================================
+MVP LANGUAGE PRIORITY
+============================================================
+
+Prioritize quality over quantity.
+
+First ensure excellent support for:
+
+English
+Spanish
+French
+Italian
+German
+Portuguese
+
+Then expand.
+
+Do not advertise a language as supported until the complete
+speech → translation → speech pipeline has been tested.
+
+============================================================
+TESTING
+============================================================
+
+Perform actual real-device testing.
+
+Test:
+
+English ↔ Spanish
+English ↔ Italian
+English ↔ French
+English ↔ German
+English ↔ Portuguese
+
+Test with real people.
+
+Perform at least ten conversational exchanges.
+
+Test:
+
+Fast speech
+Slow speech
+Accents
+Background noise
+Interruptions
+Questions
+Numbers
+Addresses
+Names
+Locations
+Restaurant orders
+Directions
+Hotel requests
+Business conversations
+
+============================================================
+CRITICAL REAL-WORLD TEST
+============================================================
+
+Two people sit across from one another.
+
+Person A speaks English.
+
+Person B speaks Italian.
+
+Person A:
+
+"Excuse me, I'm looking for the train station."
+
+SpeakBridge speaks Italian.
+
+Person B responds naturally in Italian.
+
+SpeakBridge speaks English.
+
+Continue for at least ten exchanges.
+
+The test is successful only if the two people can maintain a
+natural conversation without constantly manipulating the app.
+
+============================================================
+PERFORMANCE TARGET
+============================================================
+
+Optimize for:
+
+Low latency
+High transcription accuracy
+High translation quality
+Natural speech
+Low battery consumption
+Stable audio
+Reliable turn detection
+
+Measure:
+
+Speech-to-text latency
+Translation latency
+Text-to-speech latency
+Total response latency
+
+Record metrics during development.
+
+============================================================
+DO NOT BUILD A MOCK
+============================================================
+
+THIS IS CRITICAL.
+
+Do NOT create:
+
+Fake translations
+Hard-coded conversations
+Simulated microphone input
+Fake AI responses
+Placeholder translation APIs
+Pretend speech recognition
+Pretend text-to-speech
+
+The MVP must use real services.
+
+If a provider credential is missing:
+
+STOP and clearly identify the required configuration.
+
+Do not silently replace the functionality with a fake implementation.
+
+============================================================
+ARCHITECTURE REQUIREMENT
+============================================================
+
+Before implementing:
+
+INSPECT THE EXISTING CODEBASE.
+
+Determine:
+
+Frontend
+Backend
+Database
+Authentication
+API architecture
+Environment configuration
+Build system
+Deployment system
+Existing dependencies
+
+Integrate with the existing architecture wherever practical.
+
+Do not rewrite a working application unnecessarily.
+
+============================================================
+PROVIDER ABSTRACTION
+============================================================
+
+Do not make the application dependent on one AI provider.
+
+Create interfaces for:
+
+SpeechRecognitionProvider
+TranslationProvider
+TextToSpeechProvider
+LanguageDetectionProvider
+
+Example:
+
+interface TranslationProvider {
+    translate(input, sourceLanguage, targetLanguage, context)
+}
+
+This allows future providers to be added.
+
+============================================================
+OBSERVABILITY
+============================================================
+
+Implement production logging for:
+
+Translation failures
+Speech recognition failures
+Latency
+Provider errors
+Usage
+API errors
+Authentication failures
+
+Do not log sensitive conversation content unless explicitly
+required and appropriately protected.
+
+============================================================
+ANALYTICS
+============================================================
+
+Track anonymized product metrics where permitted.
+
+Examples:
+
+Conversation starts
+Completed conversations
+Average conversation duration
+Languages used
+Translation latency
+Feature usage
+Conversion to paid plans
+Travel Pass purchases
+Business usage
+
+Do not collect unnecessary personal information.
+
+============================================================
+FUTURE ROADMAP
+============================================================
+
+The architecture should support:
+
+Phase 1:
+
+Mobile conversation interpreter.
+
+Phase 2:
+
+Specialized modes.
+
+Phase 3:
+
+Travel Pass.
+
+Phase 4:
+
+Business accounts.
+
+Phase 5:
+
+Business administration.
+
+Phase 6:
+
+Phone call interpretation.
+
+Phase 7:
+
+Earbuds/wearables.
+
+Phase 8:
+
+Real-time group conversations.
+
+Phase 9:
+
+Enterprise deployment.
+
+============================================================
+GROUP CONVERSATION — FUTURE
+============================================================
+
+Eventually support:
+
+Three or more people.
+
+Example:
+
+Person A — English
+Person B — Spanish
+Person C — French
+
+SpeakBridge identifies each participant and provides
+appropriate translations.
+
+Do not implement this in MVP unless it can be done without
+compromising the core experience.
+
+============================================================
+FUTURE GROUP MODE
+============================================================
+
+Potential interface:
+
+              CONVERSATION
+
+Person A 🇺🇸
+"Where should we meet?"
+
+Person B 🇪🇸
+"Nos vemos en el hotel."
+
+Person C 🇫🇷
+"Je peux être là à midi."
+
+Each participant can hear their preferred language.
+
+============================================================
+BUSINESS ADMINISTRATION — FUTURE
+============================================================
+
+Business administrators should eventually be able to:
+
+Create locations
+Create employees
+Assign devices
+Set language preferences
+Set usage limits
+View usage
+Manage billing
+Create custom terminology
+View analytics
+Manage privacy policies
+
+============================================================
+CUSTOM VOCABULARY
+============================================================
+
+Future business plans should support custom terminology.
+
+Example:
+
+A company has product names that must remain untranslated.
+
+The administrator can define:
+
+"Product ABC"
+
+should always remain:
+
+"Product ABC"
+
+This is especially valuable for:
+
+Businesses
+Churches
+Hotels
+Medical organizations
+Schools
+Manufacturers
+
+============================================================
+LEGAL / POLICY PAGES
+============================================================
+
+Include:
+
+Terms of Service
+Privacy Policy
+AI Disclaimer
+Translation Disclaimer
+Medical/Legal/Emergency Disclaimer
+
+The policies must accurately describe the actual product.
+
+Do not create false legal claims.
+
+============================================================
+APP STORE REQUIREMENTS
+============================================================
+
+Prepare for:
+
+Apple App Store
+Google Play Store
+
+Include:
+
+Privacy disclosures
+Microphone usage explanation
+Subscription disclosures
+Data handling disclosures
+Account deletion where accounts exist
+Terms
+Privacy policy
+Support contact
+
+============================================================
+FINAL PRODUCT PHILOSOPHY
+============================================================
+
+The most important instruction in this entire specification:
+
+DO NOT THINK OF SPEAKBRIDGE AS A TRANSLATOR.
+
+THINK OF SPEAKBRIDGE AS A COMMUNICATION BRIDGE BETWEEN TWO
+PEOPLE.
+
+The user should not think:
+
+"I need to translate this sentence."
+
+The user should think:
+
+"I need to talk to this person."
+
+And SpeakBridge should quietly handle the language barrier.
+
+============================================================
+FINAL BRAND PROMISE
+============================================================
+
+SPEAKBRIDGE
+
+YOUR AI INTERPRETER
+
+"Talk to anyone. Be understood."
+
+"Break the language barrier."
+
+============================================================
+SUCCESS CRITERIA
+============================================================
+
+SpeakBridge succeeds if:
+
+Two people who do not share a language can place a phone between
+them, select their languages, start speaking naturally, and
+continue a meaningful conversation with minimal interaction
+with the application.
+
+The technology should disappear into the experience.
+
+The conversation is the product.
+
+The translation is the technology behind it.
+
+============================================================
+FINAL DEVELOPMENT INSTRUCTION
+============================================================
+
+Build this as a production-grade application.
+
+Do not build a mockup.
+
+Do not build a demonstration pretending to be functional.
+
+Do not hard-code translations.
+
+Do not expose API keys.
+
+Do not unnecessarily rewrite existing architecture.
+
+Inspect the existing project first.
+
+Create a clear implementation plan.
+
+Identify dependencies and required credentials.
+
+Then implement the application incrementally.
+
+After implementation:
+
+Run tests.
+
+Run linting.
+
+Run type checking.
+
+Build iOS.
+
+Build Android.
+
+Test on real devices.
+
+Test actual conversations.
+
+Document all configuration requirements.
+
+Document all remaining limitations.
+
+Do not claim a feature is complete until it actually works.

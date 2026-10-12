@@ -1,0 +1,1272 @@
+import React, { useState, useEffect, useRef, useEffectEvent } from "react";
+import {
+  View,
+  Text,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  Modal,
+  Switch,
+  AppState,
+  Share,
+  Platform,
+  Linking,
+} from "react-native";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { LinearGradient } from "expo-linear-gradient";
+import {
+  AudioModule,
+  useAudioRecorder,
+  useAudioRecorderState,
+  useAudioPlayer,
+  RecordingPresets,
+  setAudioModeAsync,
+} from "expo-audio";
+import { readAudio, audioFile, removeAudio } from "./audioFiles";
+import * as Clipboard from "expo-clipboard";
+import { colors as c, languages, language, modes, Turn } from "./catalog";
+import { vault, request, ApiError } from "./services";
+type Screen =
+  | "onboarding"
+  | "home"
+  | "setup"
+  | "conversation"
+  | "history"
+  | "settings";
+function Button({
+  title,
+  onPress,
+  quiet = false,
+  disabled = false,
+}: {
+  title: string;
+  onPress: () => void;
+  quiet?: boolean;
+  disabled?: boolean;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        s.button,
+        quiet && s.quiet,
+        { opacity: disabled ? 0.4 : pressed ? 0.75 : 1 },
+      ]}
+    >
+      <Text style={[s.buttonText, quiet && { color: c.iris }]}>{title}</Text>
+    </Pressable>
+  );
+}
+function AppContent() {
+  const [screen, setScreen] = useState<Screen>("onboarding");
+  const [step, setStep] = useState(0);
+  const [pair, setPair] = useState(["en", "es"]);
+  const [mode, setMode] = useState("Everyday");
+  const [picker, setPicker] = useState<number | null>(null);
+  const [search, setSearch] = useState("");
+  const localPreview=Platform.OS==="web" && __DEV__;
+  const [base, setBase] = useState(localPreview?"http://127.0.0.1:8787":process.env.EXPO_PUBLIC_API_BASE_URL || "");
+  const [access, setAccess] = useState("");
+  const [token, setToken] = useState("");
+  const [connected, setConnected] = useState(false);
+  const [status, setStatus] = useState("Ready when you are");
+  const [error, setError] = useState("");
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [history, setHistory] = useState<
+    { id: string; date: string; pair: string[]; turns: Turn[] }[]
+  >([]);
+  const [auto, setAuto] = useState(false);
+  const [flip, setFlip] = useState(true);
+  const [hold, setHold] = useState(false);
+  const [sheet, setSheet] = useState<"transcript" | "phrases" | null>(null);
+  const [text, setText] = useState("");
+  const [editing, setEditing] = useState<string | null>(null);
+  const [typedSource, setTypedSource] = useState("en");
+  const recorder = useAudioRecorder({
+    ...RecordingPresets.HIGH_QUALITY,
+    isMeteringEnabled: true,
+  });
+  const recording = useAudioRecorderState(recorder, 100);
+  const player = useAudioPlayer(null);
+  const held = useRef(false);
+  const finishing = useRef(false);
+  const resumeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const busy = useRef(false);
+  const direction = useRef("en");
+  const generation = useRef(0);
+  const controller = useRef<AbortController | null>(null);
+  const autoRef = useRef(false);
+  const spoken = useRef(false);
+  const lastVoice = useRef(0);
+  const started = useRef(0);
+  const files = useRef<string[]>([]);
+  const screenRef = useRef(screen);
+  const [working, setWorking] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => {
+    screenRef.current = screen;
+  }, [screen]);
+  useEffect(() => {
+    (async () => {
+      const done = await vault.get("onboarded");
+      if (done) setScreen("home");
+      const b = await vault.get("backend");
+      if (b && !localPreview) setBase(b);
+      const prefs=await vault.get("preferences");if(prefs){try{const p=JSON.parse(prefs);if(Array.isArray(p.pair)&&p.pair.length===2&&p.pair.every((code:string)=>languages.some(l=>l.code===code)))setPair(p.pair);if(modes.includes(p.mode))setMode(p.mode);setFlip(p.flip!==false);setHold(p.hold===true);}catch{}}
+      const t = await vault.get("token");
+      if (t && !localPreview) {
+        setToken(t);
+        setConnected(true);
+      }
+      if(localPreview){try{const session=await request("http://127.0.0.1:8787","/local-session",{});setToken(session.token);setConnected(true);}catch{setError("Start the local speech service, then tap to speak to reconnect.");}}
+      const saved = await vault.get("history");
+      if (saved) {
+        try {
+          setHistory(JSON.parse(saved));
+        } catch {}
+      }
+    })().catch(() => setError("Device storage is unavailable."));
+    return () => {
+      controller.current?.abort();
+    };
+  }, [localPreview]);
+  async function cleanFiles() {
+    for (const uri of files.current) {
+      await removeAudio(uri).catch(() => {});
+    }
+    files.current = [];
+  }
+  async function pause() {
+    if (resumeTimer.current) clearTimeout(resumeTimer.current);
+    autoRef.current = false;
+    setAuto(false);
+    generation.current++;
+    controller.current?.abort();
+    player.pause();
+    setPlaying(false);
+    if (recorder.isRecording) {
+      await recorder.stop();
+      if (recorder.uri) await removeAudio(recorder.uri).catch(() => {});
+    }
+    busy.current = false;
+    setWorking(false);
+    setStatus("Paused");
+    await cleanFiles();
+  }
+  const onAppState=useEffectEvent((state:string)=>{if(state==="background"||(state==="inactive"&&recorder.isRecording))void pause();});
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", state=>onAppState(state));
+    return () => sub.remove();
+  }, []);
+  async function ensureConnection(){
+    if(connected)return;
+    if(!localPreview)throw Error("Connect your test backend in Settings first.");
+    setStatus("Connecting…");
+    try{const session=await request("http://127.0.0.1:8787","/local-session",{});setBase("http://127.0.0.1:8787");setToken(session.token);setConnected(true);setStatus("Ready when you are");}
+    catch(e){setStatus("Connection needed");throw Error("Local speech connection: "+(e as Error).message+". Check that npm run preview:api is running.");}
+  }
+  async function connect() {
+    setError("");
+    setWorking(true);
+    try {
+      const result = await request(base, "/session", { accessCode: access });
+      await vault.set("backend", base);
+      await vault.set("token", result.token);
+      setToken(result.token);
+      setAccess("");
+      setConnected(true);
+      setStatus("Connected");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setWorking(false);
+    }
+  }
+  async function begin(source: string) {
+    if (busy.current || finishing.current || recorder.isRecording) return;
+
+    busy.current = true;
+    setError("");
+    const epoch = generation.current;
+    try {
+      await ensureConnection();
+      if(epoch!==generation.current)return;
+      player.pause();
+      const permission = await AudioModule.requestRecordingPermissionsAsync();
+      if (!permission.granted)
+        throw Error(
+          "Microphone permission is needed. Enable it in your phone settings.",
+        );
+      if (epoch !== generation.current) return;
+      await setAudioModeAsync({
+        allowsRecording: true,
+        playsInSilentMode: true,
+        shouldPlayInBackground: false,
+      });
+      await recorder.prepareToRecordAsync();
+      if (epoch !== generation.current || (source !== "auto" && hold && !held.current)) return;
+      direction.current = source;
+      spoken.current = false;
+      lastVoice.current = Date.now();
+      started.current = Date.now();
+      recorder.record();
+      setStatus("Listening…");
+    } catch (e) {
+      setError((e as Error).message);
+      autoRef.current = false;
+      setAuto(false);
+    } finally {
+      busy.current = false;
+    }
+  }
+  async function play(turn: Turn) {
+    if (!turn.audio) return;
+    player.pause();
+    await setAudioModeAsync({
+      allowsRecording: false,
+      playsInSilentMode: true,
+      shouldPlayInBackground: false,
+    });
+    const uri = await audioFile(turn.audio);
+    files.current.push(uri);
+    player.replace({ uri });
+    player.play();
+    setPlaying(true);
+    setStatus("Speaking…");
+  }
+  async function submit(payload: Record<string, unknown>) {
+    if (busy.current) return;
+    busy.current = true;
+    setWorking(true);
+    setError("");
+    const epoch = generation.current;
+    controller.current = new AbortController();
+    setStatus("Interpreting…");
+    const timeout = setTimeout(() => controller.current?.abort(), 120000);
+    try {
+      if (editing)
+        await request(
+          base,
+          "/context",
+          undefined,
+          token,
+          controller.current.signal,
+          "DELETE",
+        );
+      const result: Turn = await request(
+        base,
+        "/turn",
+        {
+          ...payload,
+          id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+          pair,
+          mode,
+        },
+        token,
+        controller.current.signal,
+      );
+      if (epoch !== generation.current) return;
+      setTurns((old) =>
+        editing
+          ? old.map((t) => (t.id === editing ? result : t))
+          : [...old, result],
+      );
+      setEditing(null);
+      setText("");
+      setSheet(null);
+      if (result.audio) await play(result);
+      else {
+        setStatus("Translation ready");
+        setError(
+          result.audioError || "Audio unavailable. Read the translation below.",
+        );
+        autoRef.current = false;
+        setAuto(false);
+      }
+    } catch (e) {
+      if (epoch === generation.current) {
+        if(e instanceof ApiError && e.status===401)setConnected(false);
+        setError(
+          (e as Error).name === "AbortError"
+            ? "Request stopped. Try again."
+            : (e as Error).message,
+        );
+        setStatus("Try again");
+        autoRef.current = false;
+        setAuto(false);
+      }
+    } finally {
+      clearTimeout(timeout);
+      if (epoch === generation.current) {
+        busy.current = false;
+        setWorking(false);
+      }
+    }
+  }
+  async function finish() {
+    if (finishing.current || busy.current || !recorder.isRecording) return;
+    finishing.current=true;let uri:string|null=null;const epoch=generation.current;
+    try {
+      await recorder.stop();uri=recorder.uri;if(!uri)throw Error('Recording was interrupted. Please try again.');
+      if(epoch!==generation.current)return;
+      if(Date.now()-started.current<350 || (recording.metering!==undefined&&!spoken.current))throw Error('I could not hear clear speech. Please try again.');
+      setStatus('Sending your voice…');const audio=await readAudio(uri);if(epoch!==generation.current)return;
+      await submit({audio,mime:Platform.OS==='web'?'audio/webm':'audio/mp4',source:direction.current});
+    } catch(e){setError((e as Error).message);autoRef.current=false;setAuto(false);setStatus('Ready to try again');}
+    finally{finishing.current=false;if(uri)await removeAudio(uri).catch(()=>{});}
+  }
+  async function renewSilentRecording(){
+    if(busy.current||finishing.current||!recorder.isRecording)return;
+    busy.current=true;const epoch=generation.current;
+    try{await recorder.stop();if(recorder.uri)await removeAudio(recorder.uri).catch(()=>{});}
+    catch(e){setError((e as Error).message);autoRef.current=false;setAuto(false);}
+    finally{busy.current=false;}
+    if(epoch===generation.current&&autoRef.current)await begin('auto');
+  }
+  const onRecordingTick=useEffectEvent(() => {
+    if (!recording.isRecording) return;
+    const now = Date.now();
+    if(autoRef.current&&!spoken.current&&now-started.current>30000){void renewSilentRecording();return;}
+    if ((recording.metering ?? -160) > -45) {
+      spoken.current = true;
+      lastVoice.current = now;
+    }
+    if (
+      (now - started.current > 30000 && (!autoRef.current || spoken.current)) ||
+      (autoRef.current && spoken.current && now - lastVoice.current > 1100)
+    )
+      void finish();
+
+  });
+  useEffect(()=>{onRecordingTick();},[recording.durationMillis]);
+  const onPlaybackTick=useEffectEvent((didJustFinish:boolean) => {
+    if (playing && didJustFinish) {
+      setPlaying(false);
+      setStatus("Ready when you are");
+      resumeTimer.current = setTimeout(() => {
+        if (autoRef.current && screenRef.current === "conversation")
+          void begin("auto");
+      }, 650);
+    }
+  });
+  useEffect(()=>{const sub=player.addListener("playbackStatusUpdate",state=>onPlaybackTick(state.didJustFinish));return()=>sub.remove();},[player]);
+  async function enter() {
+    if (pair[0] === pair[1]) {
+      setError("Choose two different languages.");
+      return;
+    }
+    await vault.set("preferences",JSON.stringify({pair,mode,flip,hold}));
+    await pause();
+    setTurns([]);
+    setError("");
+    setStatus("Ready when you are");
+    setTypedSource(pair[0]);
+    setScreen("conversation");
+    if (token)
+      await request(
+        base,
+        "/context",
+        undefined,
+        token,
+        undefined,
+        "DELETE",
+      ).catch(() => {});
+  }
+  async function save() {
+    if (!turns.length) return;
+    const item = {
+      id: String(Date.now()),
+      date: new Date().toLocaleString(),
+      pair,
+      turns: turns.map(({ audio, ...t }) => ({ ...t, audio: null })),
+    };
+    const next = [item, ...history].slice(0, 5);
+    const encoded = JSON.stringify(next);
+    if (encoded.length > 18000) {
+      setError(
+        "This transcript is too large for secure storage. Use Share transcript instead.",
+      );
+      return;
+    }
+    await vault.set("history", encoded);
+    setHistory(next);
+    setStatus("Transcript saved on this phone");setSheet(null);
+  }
+  const latest = turns[turns.length - 1];
+  const header = (title: string, back: Screen = "home") => (
+    <View style={s.header}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Back"
+        onPress={() => {
+          void pause();
+          setScreen(back);
+        }}
+      >
+        <Text style={s.back}>‹</Text>
+      </Pressable>
+      <Text style={s.smallTitle}>{title}</Text>
+      <Text style={s.logoSmall}>avello</Text>
+    </View>
+  );
+  return (
+    <SafeAreaView style={s.safe}>
+      <View style={s.app}>
+        {screen === "onboarding" ? (
+          <LinearGradient
+            colors={["#EEE9FF", "#FFFFFF", "#FFF0E6"]}
+            style={s.onboarding}
+          >
+            <Text style={s.logo}>avello</Text>
+            <View style={s.orbs}>
+              <View style={[s.orb, { backgroundColor: c.iris }]}>
+                <Text style={s.orbText}>{step < 2 ? "Hello" : "Hola"}</Text>
+              </View>
+              <View style={[s.orb, s.orbTwo]}>
+                <Text style={[s.orbText, { color: c.ink }]}>Ciao</Text>
+              </View>
+            </View>
+            <Text style={s.eyebrow}>ONE PHONE. TWO PEOPLE.</Text>
+            <Text style={s.hero}>
+              {
+                [
+                  "A little closer.\nIn any language.",
+                  "Speak your\nlanguage.",
+                  "They speak\ntheirs.",
+                  "Understand\neach other.",
+                  "Your next conversation\nstarts here.",
+                ][step]
+              }
+            </Text>
+            <Text style={s.body}>
+              {
+                [
+                  "Break the language barrier, one real conversation at a time.",
+                  "Choose your language. Tap your side and speak naturally.",
+                  "Place the phone between you. Their side faces them.",
+                  "Avello reads the interpretation aloud. Take turns, or let Auto listen for the next voice.",
+                  "Voices are AI-generated. Audio and text are sent to our speech provider for processing. Interpretations can contain mistakes.",
+                ][step]
+              }
+            </Text>
+            <View style={s.dots}>
+              {[0, 1, 2, 3, 4].map((i) => (
+                <View
+                  key={i}
+                  style={[
+                    s.dot,
+                    i === step && { backgroundColor: c.iris, width: 24 },
+                  ]}
+                />
+              ))}
+            </View>
+            <Button
+              title={
+                step === 4 ? "Start your first conversation" : "Continue →"
+              }
+              onPress={() => {
+                if (step < 4) setStep(step + 1);
+                else
+                  void vault
+                    .set("onboarded", "yes")
+                    .then(() => setScreen("setup"));
+              }}
+            />
+            <Button
+              quiet
+              title="Skip introduction"
+              onPress={() =>
+                void vault.set("onboarded", "yes").then(() => setScreen("home"))
+              }
+            />
+          </LinearGradient>
+        ) : null}
+        {screen === "home" ? (
+          <ScrollView contentContainerStyle={s.content}>
+            <View style={s.header}>
+              <Text style={s.logo}>avello</Text>
+              <Button
+                quiet
+                title="Settings"
+                onPress={() => setScreen("settings")}
+              />
+            </View>
+            <Text style={s.eyebrow}>YOUR AI INTERPRETER</Text>
+            <Text style={s.hero}>{"Strangers, until\nyou say hello."}</Text>
+            <Text style={s.body}>Talk to anyone. Be understood.</Text>
+            <LinearGradient colors={["#EEE9FF", "#FFF0E6"]} style={s.homeArt}>
+              <Text style={s.hello}>Hello.</Text>
+              <Text style={s.hola}>Hola.</Text>
+              <Text style={s.caption}>One conversation. One shared phone.</Text>
+            </LinearGradient>
+            <View style={s.row}>
+              <Text style={s.smallTitle}>{language(pair[0]).name}</Text>
+              <Text style={s.back}>⇄</Text>
+              <Text style={s.smallTitle}>{language(pair[1]).name}</Text>
+            </View>
+            <Button
+              title="Start conversation →"
+              onPress={() => setScreen("setup")}
+            />
+            <View style={s.row}>
+              {["Everyday", "Travel", "Business"].map((m) => (
+                <Pressable
+                  accessibilityRole="button"
+                  key={m}
+                  style={[s.chip, mode === m && s.selected]}
+                  onPress={() => {
+                    setMode(m);
+                    setScreen("setup");
+                  }}
+                >
+                  <Text style={s.chipText}>{m}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <Button
+              quiet
+              title={`Saved conversations · ${history.length}`}
+              onPress={() => setScreen("history")}
+            />
+            <Text style={s.caption}>Real people. Real connection.</Text>
+          </ScrollView>
+        ) : null}
+        {screen === "setup" ? (
+          <ScrollView contentContainerStyle={s.content}>
+            {header("A new conversation")}
+            <Text style={s.hero}>{"Who are you\nspeaking with?"}</Text>
+            <Text style={s.body}>Two languages. One phone between you.</Text>
+            {pair.map((code, i) => (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  i ? "Choose their language" : "Choose your language"
+                }
+                key={i}
+                style={[
+                  s.languageCard,
+                  { backgroundColor: i ? c.apricot : c.pale },
+                ]}
+                onPress={() => {
+                  setSearch("");
+                  setPicker(i);
+                }}
+              >
+                <Text style={s.eyebrow}>
+                  {i ? "THEIR LANGUAGE" : "YOUR LANGUAGE"}
+                </Text>
+                <Text style={s.title}>
+                  {language(code).name} <Text style={{ color: c.iris }}>⌄</Text>
+                </Text>
+                <Text style={s.body}>{language(code).native}</Text>
+              </Pressable>
+            ))}
+            <Button
+              quiet
+              title="⇄ Swap languages"
+              onPress={() => setPair([pair[1], pair[0]])}
+            />
+            <Text style={s.eyebrow}>CONVERSATION MODE</Text>
+            <View style={s.wrap}>
+              {modes.map((m) => (
+                <Pressable
+                  key={m}
+                  style={[s.chip, mode === m && s.selected]}
+                  onPress={() => setMode(m)}
+                >
+                  <Text style={s.chipText}>{m}</Text>
+                </Pressable>
+              ))}
+            </View>
+            {mode === "Emergency" ? (
+              <Text style={s.notice}>
+                For urgent help, contact local emergency services. Avello can
+                make mistakes and cannot replace a qualified interpreter.
+              </Text>
+            ) : null}
+            <Button title="Start talking →" onPress={() => void enter()} />
+            <Text style={s.caption}>
+              Language quality is awaiting real-device validation.
+            </Text>
+          </ScrollView>
+        ) : null}
+        {screen === "conversation" ? (
+          <View style={s.conversation}>
+            {header("Face to face")}
+            <View
+              style={[
+                s.speaker,
+                { backgroundColor: c.apricot },
+                flip && { transform: [{ rotate: "180deg" }] },
+              ]}
+            >
+              <Text style={s.eyebrow}>
+                {language(pair[1]).native.toUpperCase()}
+              </Text>
+              <ScrollView style={{ flex: 1 }}>
+                <Text style={s.translation}>
+                  {latest
+                    ? latest.target === pair[1]
+                      ? latest.translation
+                      : latest.original
+                    : "Your side.\nYour language."}
+                </Text>
+                <Text style={s.caption}>
+                  {latest && latest.target === pair[1]
+                    ? latest.original
+                    : "Speak naturally. Take your time."}
+                </Text>
+              </ScrollView>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Speak ${language(pair[1]).name}`}
+                disabled={working || playing}
+                onPressIn={() => {
+                  if (hold) {
+                    held.current = true;
+                    void begin(pair[1]);
+                  }
+                }}
+                onPressOut={() => {
+                  if (hold) {
+                    held.current = false;
+                    void finish();
+                  }
+                }}
+                onPress={() => {
+                  if (!hold)
+                    void (recording.isRecording ? finish() : begin(pair[1]));
+                }}
+                style={s.mic}
+              >
+                <Text style={s.micText}>
+                  {recording.isRecording ? "■" : "●"}
+                </Text>
+                <Text style={s.chipText}>
+                  {recording.isRecording ? "Tap to interpret" : hold ? "Hold to speak" : "Tap to speak"}
+                </Text>
+              </Pressable>
+            </View>
+            <View style={s.divider}>
+              <Text accessibilityLiveRegion="polite" style={s.status}>
+                {status}
+              </Text>
+              <Switch
+                accessibilityLabel="Automatic conversation"
+                value={auto}
+                onValueChange={(v) => {
+                  autoRef.current = v;
+                  setAuto(v);
+                  if (v) void begin("auto");
+                  else void pause();
+                }}
+              />
+              <Text style={s.caption}>Auto</Text>
+            </View>
+            <View style={[s.speaker, { backgroundColor: c.pale }]}>
+              <Text style={s.eyebrow}>
+                {language(pair[0]).native.toUpperCase()}
+              </Text>
+              <ScrollView style={{ flex: 1 }}>
+                <Text style={s.translation}>
+                  {latest
+                    ? latest.target === pair[0]
+                      ? latest.translation
+                      : latest.original
+                    : "Say hello.\nWe’ll help from there."}
+                </Text>
+                <Text style={s.caption}>
+                  {latest && latest.target === pair[0]
+                    ? latest.original
+                    : "Your voice opens the conversation."}
+                </Text>
+              </ScrollView>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Speak ${language(pair[0]).name}`}
+                disabled={working || playing}
+                onPressIn={() => {
+                  if (hold) {
+                    held.current = true;
+                    void begin(pair[0]);
+                  }
+                }}
+                onPressOut={() => {
+                  if (hold) {
+                    held.current = false;
+                    void finish();
+                  }
+                }}
+                onPress={() => {
+                  if (!hold)
+                    void (recording.isRecording ? finish() : begin(pair[0]));
+                }}
+                style={[s.mic, { backgroundColor: c.white }]}
+              >
+                <Text style={s.micText}>
+                  {recording.isRecording ? "■" : "●"}
+                </Text>
+                <Text style={s.chipText}>
+                  {hold ? "Hold to speak" : "Tap to speak"}
+                </Text>
+              </Pressable>
+            </View>
+            <View style={s.row}>
+              <Button
+                quiet
+                title="Phrases"
+                onPress={() => {
+                  void pause();
+                  setSheet("phrases");
+                }}
+              />
+              <Button quiet title="Pause" onPress={() => void pause()} />
+              <Button
+                quiet
+                title="Transcript"
+                onPress={() => {
+                  void pause();
+                  setSheet("transcript");
+                }}
+              />
+            </View>
+          </View>
+        ) : null}
+        {screen === "settings" ? (
+          <ScrollView contentContainerStyle={s.content}>
+            {header("Settings")}
+            <Text style={s.hero}>Make it yours.</Text>
+            <Text style={s.title}>Test connection</Text>
+            <Text style={s.body}>
+              Enter your Avello backend address and tester access code. Your
+              OpenAI key stays on the server.
+            </Text>
+            <TextInput
+              accessibilityLabel="Backend URL"
+              placeholder="https://your-avello-backend"
+              value={base}
+              onChangeText={(v) => {
+                setBase(v);
+                setConnected(false);
+              }}
+              autoCapitalize="none"
+              style={s.input}
+            />
+            <TextInput
+              accessibilityLabel="Tester access code"
+              placeholder="Tester access code"
+              secureTextEntry
+              value={access}
+              onChangeText={setAccess}
+              style={s.input}
+            />
+            <Button
+              title={connected ? "Reconnect securely" : "Connect securely"}
+              disabled={working || !base || !access}
+              onPress={() => void connect()}
+            />
+            <View style={s.setting}>
+              <Text style={s.body}>Face their side toward them</Text>
+              <Switch value={flip} onValueChange={setFlip} />
+            </View>
+            <View style={s.setting}>
+              <Text style={s.body}>Hold to speak</Text>
+              <Switch value={hold} onValueChange={setHold} />
+            </View>
+            <Text style={s.title}>Privacy & understanding</Text>
+            <Text style={s.body}>
+              AI-generated voices read translations aloud. Interpretations may
+              contain errors. Confirm important names, numbers and instructions.
+              Use qualified interpreters for medical, legal and other
+              high-stakes decisions.
+            </Text>
+            <Text style={s.body}>
+              Recordings go to your configured backend and OpenAI for
+              processing. Avello deletes temporary device recordings after
+              sending. Live text and playback are kept temporarily in server
+              memory; saved transcripts stay in this phone’s secure storage.
+              Provider retention follows your OpenAI account’s data controls.
+            </Text>
+            <Button
+              quiet
+              title="Review OpenAI data controls"
+              onPress={() =>
+                void Linking.openURL(
+                  "https://platform.openai.com/docs/guides/your-data",
+                )
+              }
+            />
+            <Button
+              quiet
+              title="Delete all saved conversations"
+              onPress={() => {
+                void vault.remove("history").then(() => setHistory([]));
+              }}
+            />
+            <Button
+              quiet
+              title="Disconnect and clear server session"
+              onPress={() => {
+                void request(
+                  base,
+                  "/session",
+                  undefined,
+                  token,
+                  undefined,
+                  "DELETE",
+                )
+                  .then(async () => {
+                    setConnected(false);
+                    setToken("");
+                    await vault.remove("token");
+                  })
+                  .catch((e) => setError(e.message));
+              }}
+            />
+            <Text style={s.caption}>
+              Internal testing build. Purchases and organizational accounts are
+              not enabled.
+            </Text>
+          </ScrollView>
+        ) : null}
+        {screen === "history" ? (
+          <ScrollView contentContainerStyle={s.content}>
+            {header("Saved conversations")}
+            <Text style={s.hero}>{"Words worth\nkeeping."}</Text>
+            {!history.length ? (
+              <Text style={s.body}>
+                Save a transcript after a conversation to find it here. Nothing
+                is saved automatically.
+              </Text>
+            ) : (
+              history.map((h) => (
+                <View key={h.id} style={s.languageCard}>
+                  <Text style={s.title}>
+                    {h.pair.map((x) => language(x).name).join(" ↔ ")}
+                  </Text>
+                  <Text style={s.caption}>{h.date}</Text>
+                  {h.turns.map((t) => (
+                    <View key={t.id} style={s.message}>
+                      <Text style={s.body}>{t.original}</Text>
+                      <Text style={s.smallTitle}>{t.translation}</Text>
+                    </View>
+                  ))}
+                  <Button
+                    quiet
+                    title="Share transcript"
+                    onPress={() =>
+                      void Share.share({
+                        message: h.turns
+                          .map((t) => `${t.original}\n${t.translation}`)
+                          .join("\n\n"),
+                      })
+                    }
+                  />
+                  <Button
+                    quiet
+                    title="Delete"
+                    onPress={() => {
+                      const next = history.filter((x) => x.id !== h.id);
+                      void vault
+                        .set("history", JSON.stringify(next))
+                        .then(() => setHistory(next));
+                    }}
+                  />
+                </View>
+              ))
+            )}
+          </ScrollView>
+        ) : null}
+        {!!error && (
+          <View style={s.error}>
+            <Text accessibilityRole="alert" style={s.errorText}>
+              {error}
+            </Text>
+            <Pressable
+              accessibilityLabel="Dismiss error"
+              onPress={() => setError("")}
+            >
+              <Text style={s.errorText}>✕</Text>
+            </Pressable>
+          </View>
+        )}
+        <Modal
+          visible={picker !== null}
+          animationType="slide"
+          onRequestClose={() => setPicker(null)}
+        >
+          <SafeAreaView style={s.safe}>
+            <ScrollView contentContainerStyle={s.content}>
+              <Text style={s.hero}>Choose a language.</Text>
+              <TextInput
+                accessibilityLabel="Search languages"
+                style={s.input}
+                placeholder="Search languages"
+                value={search}
+                onChangeText={setSearch}
+              />
+              {languages
+                .filter((l) =>
+                  (l.name + l.native)
+                    .toLowerCase()
+                    .includes(search.toLowerCase()),
+                )
+                .map((l) => (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={l.name}
+                    key={l.code}
+                    style={s.languageCard}
+                    onPress={() => {
+                      const next = [...pair];
+                      next[picker!] = l.code;
+                      setPair(next);
+                      setPicker(null);
+                    }}
+                  >
+                    <Text style={s.title}>{l.name}</Text>
+                    <Text style={s.body}>{l.native}</Text>
+                  </Pressable>
+                ))}
+              <Button quiet title="Cancel" onPress={() => setPicker(null)} />
+            </ScrollView>
+          </SafeAreaView>
+        </Modal>
+        <Modal
+          visible={sheet !== null}
+          animationType="slide"
+          onRequestClose={() => setSheet(null)}
+        >
+          <SafeAreaView style={s.safe}>
+            <ScrollView contentContainerStyle={s.content}>
+              <Button
+                quiet
+                title="Back to conversation"
+                onPress={() => setSheet(null)}
+              />
+              <Text style={s.hero}>
+                {sheet === "phrases"
+                  ? "Keep it\nflowing."
+                  : "Your conversation."}
+              </Text>
+              {sheet === "phrases" && pair.includes("en")
+                ? [
+                    "Could you repeat that?",
+                    "Please speak more slowly.",
+                    "I didn’t quite understand.",
+                    "Thank you for your help.",
+                  ].map((p) => (
+                    <Button
+                      quiet
+                      key={p}
+                      title={p}
+                      disabled={working}
+                      onPress={() => {
+                        // eslint-disable-next-line react-hooks/refs -- This is a press event; submit is never called during render.
+                        void submit({ text: p, source: "en" });
+                      }}
+                    />
+                  ))
+                : turns.map((t) => (
+                    <View key={t.id} style={s.message}>
+                      <Text style={s.caption}>
+                        {language(t.source).name} → {language(t.target).name}
+                      </Text>
+                      <Text style={s.body}>{t.original}</Text>
+                      <Text style={s.title}>{t.translation}</Text>
+                      <View style={s.wrap}>
+                        <Button
+                          quiet
+                          title="Copy"
+                          onPress={() =>
+                            void Clipboard.setStringAsync(
+                              `${t.original}\n${t.translation}`,
+                            )
+                          }
+                        />
+                        <Button
+                          quiet
+                          title="Replay"
+                          disabled={!t.audio || working}
+                          onPress={() =>
+                            void play(t).catch((e) => setError(e.message))
+                          }
+                        />
+                        <Button
+                          quiet
+                          title="Edit"
+                          onPress={() => {
+                            setEditing(t.id);
+                            setText(t.original);
+                            setTypedSource(t.source);
+                          }}
+                        />
+                        <Button
+                          quiet
+                          title="Delete"
+                          onPress={() => {
+                            setTurns((old) => old.filter((x) => x.id !== t.id));
+                            void request(
+                              base,
+                              "/context",
+                              undefined,
+                              token,
+                              undefined,
+                              "DELETE",
+                            ).catch((e) => setError(e.message));
+                          }}
+                        />
+                      </View>
+                    </View>
+                  ))}
+              <Text style={s.eyebrow}>
+                {editing ? "EDIT ORIGINAL AND RETRANSLATE" : "TYPE A MESSAGE"}
+              </Text>
+              <View style={s.row}>
+                {pair.map((code) => (
+                  <Button
+                    key={code}
+                    quiet={typedSource !== code}
+                    title={language(code).name}
+                    onPress={() => setTypedSource(code)}
+                  />
+                ))}
+              </View>
+              <TextInput
+                accessibilityLabel="Your message"
+                multiline
+                value={text}
+                onChangeText={setText}
+                style={[s.input, { minHeight: 90 }]}
+                placeholder="What would you like to say?"
+              />
+              <Button
+                title={editing ? "Retranslate" : "Interpret message"}
+                disabled={!text.trim() || working}
+                onPress={() => void submit({ text, source: typedSource })}
+              />
+              {sheet === "transcript" ? (
+                <>
+                  <Button
+                    quiet
+                    title="Save transcript on this phone"
+                    disabled={!turns.length}
+                    onPress={() =>
+                      void save().catch((e) => setError(e.message))
+                    }
+                  />
+                  <Button
+                    quiet
+                    title="Share transcript"
+                    onPress={() =>
+                      void Share.share({
+                        message: turns
+                          .map((t) => `${t.original}\n${t.translation}`)
+                          .join("\n\n"),
+                      })
+                    }
+                  />
+                  <Button
+                    quiet
+                    title="Clear conversation"
+                    onPress={() => {
+                      setTurns([]);
+                      void request(
+                        base,
+                        "/context",
+                        undefined,
+                        token,
+                        undefined,
+                        "DELETE",
+                      ).catch((e) => setError(e.message));
+                    }}
+                  />
+                </>
+              ) : null}
+            </ScrollView>
+          </SafeAreaView>
+        </Modal>
+      </View>
+    </SafeAreaView>
+  );
+}
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <AppContent />
+    </SafeAreaProvider>
+  );
+}
+const s = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: c.paper },
+  app: { flex: 1, width: "100%", maxWidth: 600, alignSelf: "center" },
+  content: { padding: 24, gap: 18, paddingBottom: 40 },
+  onboarding: { flex: 1, padding: 28, justifyContent: "space-between" },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  logo: { fontSize: 34, fontWeight: "800", letterSpacing: -2, color: c.ink },
+  logoSmall: {
+    fontSize: 22,
+    fontWeight: "800",
+    letterSpacing: -1,
+    color: c.iris,
+  },
+  eyebrow: {
+    fontSize: 11,
+    fontWeight: "800",
+    letterSpacing: 1.7,
+    color: c.muted,
+  },
+  hero: {
+    fontSize: 39,
+    lineHeight: 44,
+    letterSpacing: -1.7,
+    fontWeight: "700",
+    color: c.ink,
+  },
+  body: { fontSize: 16, lineHeight: 24, color: c.muted },
+  title: { fontSize: 23, lineHeight: 30, fontWeight: "700", color: c.ink },
+  smallTitle: { fontSize: 16, fontWeight: "700", color: c.ink },
+  caption: { fontSize: 12, lineHeight: 18, color: c.muted },
+  button: {
+    backgroundColor: c.iris,
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderRadius: 22,
+    minHeight: 50,
+    alignItems: "center",
+  },
+  quiet: { backgroundColor: c.pale },
+  buttonText: { fontSize: 15, fontWeight: "700", color: c.white },
+  orbs: { height: 190, justifyContent: "center" },
+  orb: {
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    justifyContent: "center",
+    alignItems: "center",
+    transform: [{ rotate: "-12deg" }],
+  },
+  orbTwo: {
+    backgroundColor: c.peach,
+    position: "absolute",
+    right: 0,
+    bottom: 0,
+    transform: [{ rotate: "12deg" }],
+  },
+  orbText: {
+    fontSize: 38,
+    fontWeight: "700",
+    color: c.white,
+    letterSpacing: -2,
+  },
+  dots: { flexDirection: "row", gap: 6, justifyContent: "center" },
+  dot: { width: 7, height: 7, borderRadius: 5, backgroundColor: "#D5CEE9" },
+  homeArt: {
+    height: 210,
+    borderRadius: 36,
+    padding: 25,
+    justifyContent: "center",
+  },
+  hello: {
+    fontSize: 58,
+    color: c.iris,
+    fontWeight: "700",
+    letterSpacing: -3,
+    transform: [{ rotate: "-8deg" }],
+  },
+  hola: {
+    fontSize: 48,
+    color: "#A85D39",
+    fontWeight: "700",
+    textAlign: "right",
+    letterSpacing: -2,
+    transform: [{ rotate: "8deg" }],
+  },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  wrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chip: {
+    padding: 14,
+    borderRadius: 18,
+    backgroundColor: c.white,
+    minHeight: 48,
+  },
+  selected: { backgroundColor: c.pale, borderWidth: 1, borderColor: c.iris },
+  chipText: { fontSize: 13, fontWeight: "600", color: c.ink },
+  languageCard: {
+    backgroundColor: c.white,
+    padding: 22,
+    borderRadius: 25,
+    gap: 8,
+  },
+  back: { fontSize: 30, color: c.iris, minWidth: 32 },
+  input: {
+    backgroundColor: c.white,
+    borderWidth: 1,
+    borderColor: "#DAD5E8",
+    borderRadius: 18,
+    padding: 16,
+    fontSize: 16,
+    color: c.ink,
+  },
+  setting: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  notice: {
+    padding: 16,
+    backgroundColor: c.apricot,
+    borderRadius: 18,
+    lineHeight: 22,
+    color: c.ink,
+  },
+  conversation: { flex: 1, padding: 14, gap: 10 },
+  speaker: { flex: 1, borderRadius: 30, padding: 23, gap: 10, minHeight: 160 },
+  translation: {
+    fontSize: 27,
+    lineHeight: 34,
+    fontWeight: "600",
+    letterSpacing: -0.7,
+    color: c.ink,
+  },
+  mic: {
+    backgroundColor: c.white,
+    borderRadius: 24,
+    minHeight: 52,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+  },
+  micText: { fontSize: 26, color: c.iris },
+  divider: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+  },
+  status: { fontSize: 12, fontWeight: "600", color: c.iris },
+  message: { padding: 18, borderRadius: 22, backgroundColor: c.white, gap: 10 },
+  error: {
+    padding: 16,
+    backgroundColor: "#FCE5DF",
+    flexDirection: "row",
+    gap: 10,
+  },
+  errorText: { color: "#833B2D", fontSize: 14, flexShrink: 1 },
+});

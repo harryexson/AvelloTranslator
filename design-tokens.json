@@ -1,0 +1,17 @@
+{
+  "name": "Avello / Closer",
+  "version": "0.1.0",
+  "color": {
+    "iris": "#6951DF", "irisDark": "#5039C3", "irisPale": "#EEE9FF",
+    "apricot": "#F3B493", "apricotPale": "#FFF0E6", "ink": "#25233E",
+    "muted": "#777489", "canvas": "#F6F6FB", "surface": "#FFFFFF",
+    "line": "#E8E5F0", "success": "#4F9577"
+  },
+  "font": { "display": "Manrope", "body": "DM Sans", "fallback": "system sans-serif" },
+  "type": { "hero": 49, "section": 30, "mobileHeading": 31, "transcript": 23, "mobileBodyTarget": 16, "mobileCaptionTarget": 13 },
+  "space": [4, 8, 12, 16, 20, 24, 32, 40, 48, 64],
+  "radius": { "control": 12, "card": 20, "sheet": 25, "round": 999 },
+  "touch": { "iosMinimum": 44, "androidMinimum": 48, "voiceControl": 64 },
+  "motion": { "feedbackMs": 150, "transitionMs": 220, "respectReducedMotion": true },
+  "speaker": { "self": "iris", "other": "apricot", "ownershipRequiresTextLabel": true }
+}

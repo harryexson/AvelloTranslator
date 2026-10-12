@@ -1,0 +1,25 @@
+# Local secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.mobileprovision
+*.keystore
+*.jks
+
+# Dependencies and generated output
+node_modules/
+.expo/
+dist/
+coverage/
+*.log
+android/local.properties
+ios/Pods/
+
+# Editor and OS files
+.DS_Store
+Thumbs.db
+apps/api/data/
+apps/mobile/audit-report.json
