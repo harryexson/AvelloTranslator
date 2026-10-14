@@ -8,5 +8,5 @@ if(!address){console.error('No private-network address found. Connect to Wi-Fi f
 const url=`http://${address}:8788`;
 writeFileSync(new URL('../apps/mobile/.env.local',import.meta.url),`# Local Expo Go testing only. Public backend address, no secrets.\nEXPO_PUBLIC_API_BASE_URL=${url}\n`);
 console.log(`Phone test backend: ${url}. Phone and computer must share a trusted Wi-Fi network.`);
-const child=spawn(process.execPath,['--use-system-ca',fileURLToPath(new URL('../apps/api/server.mjs',import.meta.url))],{stdio:'inherit',env:{...process.env,API_HOST:address,PORT:'8788'}});
+const child=spawn(process.execPath,['--use-system-ca',fileURLToPath(new URL('../apps/api/server.mjs',import.meta.url))],{stdio:'inherit',env:{...process.env,API_HOST:address,PORT:'8788',AVELLO_EXPO_GO_TEST:'1'}});
 process.on('SIGINT',()=>child.kill());child.on('exit',code=>process.exit(code??0));

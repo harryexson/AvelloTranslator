@@ -34,6 +34,8 @@ type Screen =
   | "conversation"
   | "history"
   | "settings";
+const isPrivateTestAddress = (address: string) =>
+  /^(10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})$/.test(address);
 function Button({
   title,
   onPress,
@@ -71,6 +73,7 @@ function AppContent() {
   const [search, setSearch] = useState("");
   const localPreview=Platform.OS==="web" && __DEV__;
   const [base, setBase] = useState(localPreview?"http://127.0.0.1:8787":process.env.EXPO_PUBLIC_API_BASE_URL || "");
+  const localDeviceTest = Platform.OS !== "web" && __DEV__ && (() => { try { return isPrivateTestAddress(new URL(base).hostname); } catch { return false; } })();
   const [access, setAccess] = useState("");
   const [token, setToken] = useState("");
   const [connected, setConnected] = useState(false);
@@ -169,11 +172,26 @@ function AppContent() {
       try{const session=await request("http://127.0.0.1:8787","/local-session",{});setBase("http://127.0.0.1:8787");setToken(session.token);setConnected(true);setStatus("Ready when you are");return;}
       catch(e){setStatus("Connection needed");throw Error("Local speech connection: "+(e as Error).message+". Check that npm run preview:api is running.");}
     }
-    if(!connected || !token){setStatus("Connection needed");throw Error("Connect the Avello test service in Settings before speaking. The tester access code is in your local .env file; it is different from your OpenAI key.");}
+    if(!connected || !token){
+      if(localDeviceTest){await provisionDeviceSession();return;}
+      setStatus("Connection needed");throw Error("Connect the Avello test service in Settings before speaking. The tester access code is in your local .env file; it is different from your OpenAI key.");
+    }
     try { await request(base,"/usage",undefined,token,undefined,"GET"); }
     catch(e){
-      if(e instanceof ApiError && e.status===401){setConnected(false);setToken("");await vault.remove("token");throw Error("Your secure test session expired. Reconnect in Settings, then try again.");}
+      if(e instanceof ApiError && e.status===401){setConnected(false);setToken("");await vault.remove("token");if(localDeviceTest){await provisionDeviceSession();return;}throw Error("Your secure test session expired. Reconnect in Settings, then try again.");}
       setStatus("Speech service unavailable");throw Error("Avello cannot reach the speech service. Check the backend address and that your phone and computer are on the same Wi-Fi.");
+    }
+  }
+  async function provisionDeviceSession(){
+    setStatus("Connecting to the local speech service…");
+    try{
+      const result=await request(base,"/device-session",{});
+      await vault.set("backend",base);
+      await vault.set("token",result.token);
+      setToken(result.token);setConnected(true);setStatus("Connected securely");
+    }catch{
+      setStatus("Connection needed");
+      throw Error("Could not connect to Avello’s local Expo Go speech service. Restart `npm run device:api`, keep your phone and computer on the same Wi-Fi, and reload Expo Go.");
     }
   }
   async function connect() {
@@ -751,8 +769,7 @@ function AppContent() {
             <Text style={s.hero}>Make it yours.</Text>
             <Text style={s.title}>Test connection</Text>
             <Text style={s.body}>
-              Enter your Avello backend address and tester access code. Your
-              OpenAI key stays on the server.
+              {localDeviceTest ? "The local Expo Go service connects automatically on your private Wi-Fi. Your OpenAI key stays on the server." : "Enter your Avello backend address and tester access code. Your OpenAI key stays on the server."}
             </Text>
             <TextInput
               accessibilityLabel="Backend URL"
@@ -765,18 +782,18 @@ function AppContent() {
               autoCapitalize="none"
               style={s.input}
             />
-            <TextInput
+            {!localDeviceTest ? <TextInput
               accessibilityLabel="Tester access code"
               placeholder="Tester access code"
               secureTextEntry
               value={access}
               onChangeText={setAccess}
               style={s.input}
-            />
+            /> : null}
             <Button
-              title={connected ? "Reconnect securely" : "Connect securely"}
-              disabled={working || !base || !access}
-              onPress={() => void connect()}
+              title={connected ? "Reconnect securely" : localDeviceTest ? "Connect to local test service" : "Connect securely"}
+              disabled={working || !base || (!localDeviceTest && !access)}
+              onPress={() => void (localDeviceTest ? provisionDeviceSession() : connect())}
             />
             <View style={s.setting}>
               <Text style={s.body}>Face their side toward them</Text>
@@ -975,7 +992,6 @@ function AppContent() {
                       title={p}
                       disabled={working}
                       onPress={() => {
-                        // eslint-disable-next-line react-hooks/refs -- This is a press event; submit is never called during render.
                         void submit({ text: p, source: "en" });
                       }}
                     />

@@ -17,7 +17,7 @@ Tap your side to start recording and tap again to interpret. Auto detects either
 
 ## Test on a phone
 
-Run `npm run device:api`, then `npm run mobile`. Use Expo Go with the phone and computer on the same trusted Wi-Fi network. The launcher sets the public local backend address in ignored `apps/mobile/.env.local`. In mobile Settings enter the tester code from your local `.env` (not the OpenAI key). If a secure session has expired, the conversation screen links directly to reconnect. Local HTTP is for development only; hosted/release builds require an HTTPS backend.
+Run `npm run device:api`, then `npm run mobile`. Use Expo Go with the phone and computer on the same trusted Wi-Fi network. The launcher sets the public local backend address in ignored `apps/mobile/.env.local` and enables a local-only device session endpoint. Expo Go creates a short-lived secure session automatically; no tester code or OpenAI key is entered in the app. These sessions are restricted to the API host's private `/24` subnet and capped at 50 turns. Local HTTP is for development only; hosted/release builds require an HTTPS backend and authenticated sessions.
 
 Expo project: https://expo.dev/accounts/exsonlogistics/projects/avello
 

@@ -73,6 +73,19 @@ const providers = {
   detection: adapter,
 };
 const attempts = new Map();
+const normalizedIp = (value = "") => value.startsWith("::ffff:") ? value.slice(7) : value;
+const isPrivateV4 = (value) => {
+  const ip = normalizedIp(value);
+  return /^10\.(?:\d{1,3}\.){2}\d{1,3}$/.test(ip) ||
+    /^192\.168\.\d{1,3}\.\d{1,3}$/.test(ip) ||
+    /^172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}$/.test(ip);
+};
+const sameDeviceTestSubnet = (remote, host) => {
+  const client = normalizedIp(remote).split(".");
+  const server = normalizedIp(host).split(".");
+  return isPrivateV4(remote) && isPrivateV4(host) && client.length === 4 &&
+    client.slice(0, 3).every((octet, index) => octet === server[index]);
+};
 const server = createServer(async (req, res) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   const allowedOrigin = env.AVELLO_WEB_ORIGIN || "http://127.0.0.1:8081";
@@ -106,9 +119,11 @@ const server = createServer(async (req, res) => {
       }
     }
     const body = raw ? JSON.parse(raw) : {};
-    if (["/session", "/local-session"].includes(req.url) && req.method === "POST") {
+    if (["/session", "/local-session", "/device-session"].includes(req.url) && req.method === "POST") {
       const localPreview=req.url==="/local-session";
+      const deviceTest=req.url==="/device-session";
       if(localPreview && !(env.AVELLO_LOCAL_PREVIEW==="1" && ["127.0.0.1","::1","::ffff:127.0.0.1"].includes(req.socket.remoteAddress) && req.headers.origin===allowedOrigin && req.headers.host===`127.0.0.1:${env.PORT||8787}`))return send(res,403,{error:"Local preview connection is unavailable."});
+      if(deviceTest && !(env.AVELLO_EXPO_GO_TEST==="1" && sameDeviceTestSubnet(req.socket.remoteAddress, env.API_HOST || "127.0.0.1")))return send(res,403,{error:"Automatic device sessions are available only in the local Expo Go test service."});
       if (!configured)
         return send(res, 503, {
           error: "Backend configuration is incomplete.",
@@ -126,7 +141,7 @@ const server = createServer(async (req, res) => {
           error: "Too many connection attempts. Try again in a minute.",
         });
       if (
-        !localPreview && (typeof body.accessCode !== "string" ||
+        !localPreview && !deviceTest && (typeof body.accessCode !== "string" ||
         !equal(body.accessCode, access))
       )
         return send(res, 401, { error: "Check your tester access code." });
@@ -138,6 +153,8 @@ const server = createServer(async (req, res) => {
         context: [],
         cache: new Map(),
         busy: false,
+        deviceTest,
+        turnCount: 0,
         expires: Date.now() + 86400000,
       });
       return send(res, 200, { token });
@@ -201,6 +218,8 @@ const server = createServer(async (req, res) => {
         });
       if (session.cache.has(body.id))
         return send(res, 200, session.cache.get(body.id));
+      if (session.deviceTest && session.turnCount >= 50)
+        return send(res, 429, { error: "This Expo Go test session has reached 50 turns. Reconnect to start a fresh test session." });
       if(db.prepare('SELECT id FROM usage_records WHERE id=?').get(id+':'+body.id))return send(res,409,{error:'This turn was already attempted. Start a new turn to retry.'});
       if (session.busy)
         return send(res, 409, {
@@ -217,6 +236,7 @@ const server = createServer(async (req, res) => {
             "The shared test allowance is used up. Ask the project owner to review usage.",
         });
       session.contextAt=Date.now();
+      session.turnCount++;
       session.busy = true;
       const version = session.version;
       const operation = new AbortController();
