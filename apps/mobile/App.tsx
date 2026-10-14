@@ -189,9 +189,13 @@ function AppContent() {
       await vault.set("backend",base);
       await vault.set("token",result.token);
       setToken(result.token);setConnected(true);setStatus("Connected securely");
-    }catch{
+    }catch(e){
       setStatus("Connection needed");
-      throw Error("Could not connect to Avello’s local Expo Go speech service. Restart `npm run device:api`, keep your phone and computer on the same Wi-Fi, and reload Expo Go.");
+      const message=e instanceof ApiError
+        ? `Avello’s local API responded (${e.status}): ${e.message}`
+        : `No response from ${base} (${(e as Error).message}). Keep your phone and computer on the same Wi-Fi, turn off VPN/guest Wi-Fi, and allow Node.js through Windows Firewall on Private networks.`;
+      setError(message);
+      throw Error(message);
     }
   }
   async function connect() {
@@ -793,7 +797,7 @@ function AppContent() {
             <Button
               title={connected ? "Reconnect securely" : localDeviceTest ? "Connect to local test service" : "Connect securely"}
               disabled={working || !base || (!localDeviceTest && !access)}
-              onPress={() => void (localDeviceTest ? provisionDeviceSession() : connect())}
+              onPress={() => {if(localDeviceTest)void provisionDeviceSession().catch(e=>setError((e as Error).message));else void connect();}}
             />
             <View style={s.setting}>
               <Text style={s.body}>Face their side toward them</Text>
