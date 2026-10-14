@@ -63,6 +63,7 @@ function Button({
 }
 function AppContent() {
   const [screen, setScreen] = useState<Screen>("onboarding");
+  const [settingsReturn, setSettingsReturn] = useState<Screen>("home");
   const [step, setStep] = useState(0);
   const [pair, setPair] = useState(["en", "es"]);
   const [mode, setMode] = useState("Everyday");
@@ -163,11 +164,17 @@ function AppContent() {
     return () => sub.remove();
   }, []);
   async function ensureConnection(){
-    if(connected)return;
-    if(!localPreview)throw Error("Connect your test backend in Settings first.");
-    setStatus("Connecting…");
-    try{const session=await request("http://127.0.0.1:8787","/local-session",{});setBase("http://127.0.0.1:8787");setToken(session.token);setConnected(true);setStatus("Ready when you are");}
-    catch(e){setStatus("Connection needed");throw Error("Local speech connection: "+(e as Error).message+". Check that npm run preview:api is running.");}
+    if(localPreview && !connected){
+      setStatus("Connecting…");
+      try{const session=await request("http://127.0.0.1:8787","/local-session",{});setBase("http://127.0.0.1:8787");setToken(session.token);setConnected(true);setStatus("Ready when you are");return;}
+      catch(e){setStatus("Connection needed");throw Error("Local speech connection: "+(e as Error).message+". Check that npm run preview:api is running.");}
+    }
+    if(!connected || !token){setStatus("Connection needed");throw Error("Connect the Avello test service in Settings before speaking. The tester access code is in your local .env file; it is different from your OpenAI key.");}
+    try { await request(base,"/usage",undefined,token,undefined,"GET"); }
+    catch(e){
+      if(e instanceof ApiError && e.status===401){setConnected(false);setToken("");await vault.remove("token");throw Error("Your secure test session expired. Reconnect in Settings, then try again.");}
+      setStatus("Speech service unavailable");throw Error("Avello cannot reach the speech service. Check the backend address and that your phone and computer are on the same Wi-Fi.");
+    }
   }
   async function connect() {
     setError("");
@@ -180,6 +187,7 @@ function AppContent() {
       setAccess("");
       setConnected(true);
       setStatus("Connected");
+      if(settingsReturn==="conversation")setScreen("conversation");
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -289,7 +297,7 @@ function AppContent() {
       }
     } catch (e) {
       if (epoch === generation.current) {
-        if(e instanceof ApiError && e.status===401)setConnected(false);
+        if(e instanceof ApiError && e.status===401){setConnected(false);setToken("");await vault.remove("token");}
         setError(
           (e as Error).name === "AbortError"
             ? "Request stopped. Try again."
@@ -313,7 +321,7 @@ function AppContent() {
     try {
       await recorder.stop();uri=recorder.uri;if(!uri)throw Error('Recording was interrupted. Please try again.');
       if(epoch!==generation.current)return;
-      if(Date.now()-started.current<350 || (recording.metering!==undefined&&!spoken.current))throw Error('I could not hear clear speech. Please try again.');
+      if(Date.now()-started.current<350)throw Error('That recording was too short. Speak for a moment, then tap to interpret.');
       setStatus('Sending your voice…');const audio=await readAudio(uri);if(epoch!==generation.current)return;
       await submit({audio,mime:Platform.OS==='web'?'audio/webm':'audio/mp4',source:direction.current});
     } catch(e){setError((e as Error).message);autoRef.current=false;setAuto(false);setStatus('Ready to try again');}
@@ -331,7 +339,7 @@ function AppContent() {
     if (!recording.isRecording) return;
     const now = Date.now();
     if(autoRef.current&&!spoken.current&&now-started.current>30000){void renewSilentRecording();return;}
-    if ((recording.metering ?? -160) > -45) {
+    if ((recording.metering ?? -160) > -55) {
       spoken.current = true;
       lastVoice.current = now;
     }
@@ -492,7 +500,7 @@ function AppContent() {
               <Button
                 quiet
                 title="Settings"
-                onPress={() => setScreen("settings")}
+                onPress={() => {setSettingsReturn("home");setScreen("settings");}}
               />
             </View>
             <Text style={s.eyebrow}>YOUR AI INTERPRETER</Text>
@@ -590,7 +598,7 @@ function AppContent() {
             ) : null}
             <Button title="Start talking →" onPress={() => void enter()} />
             <Text style={s.caption}>
-              Language quality is awaiting real-device validation.
+              57 speech-output languages. Recognition quality varies; test before relying on it.
             </Text>
           </ScrollView>
         ) : null}
@@ -666,6 +674,7 @@ function AppContent() {
                 }}
               />
               <Text style={s.caption}>Auto</Text>
+              {!connected ? <Pressable accessibilityRole="button" onPress={()=>{setSettingsReturn("conversation");setScreen("settings");}}><Text style={[s.caption,{color:c.iris,fontWeight:"700"}]}>Connect</Text></Pressable> : null}
             </View>
             <View style={[s.speaker, { backgroundColor: c.pale }]}>
               <Text style={s.eyebrow}>
@@ -738,7 +747,7 @@ function AppContent() {
         ) : null}
         {screen === "settings" ? (
           <ScrollView contentContainerStyle={s.content}>
-            {header("Settings")}
+            {header("Settings", settingsReturn)}
             <Text style={s.hero}>Make it yours.</Text>
             <Text style={s.title}>Test connection</Text>
             <Text style={s.body}>

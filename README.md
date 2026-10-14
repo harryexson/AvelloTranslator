@@ -17,7 +17,7 @@ Tap your side to start recording and tap again to interpret. Auto detects either
 
 ## Test on a phone
 
-Run `npm run device:api`, then `npm run mobile`. Use Expo Go with the phone and computer on the same trusted Wi-Fi network. The launcher sets the public local backend address in ignored `apps/mobile/.env.local`. In mobile Settings enter the tester code from your local `.env` (not the OpenAI key). Local HTTP is for development only; hosted/release builds require an HTTPS backend.
+Run `npm run device:api`, then `npm run mobile`. Use Expo Go with the phone and computer on the same trusted Wi-Fi network. The launcher sets the public local backend address in ignored `apps/mobile/.env.local`. In mobile Settings enter the tester code from your local `.env` (not the OpenAI key). If a secure session has expired, the conversation screen links directly to reconnect. Local HTTP is for development only; hosted/release builds require an HTTPS backend.
 
 Expo project: https://expo.dev/accounts/exsonlogistics/projects/avello
 
@@ -39,7 +39,7 @@ Actual English ↔ Spanish transcription, translation and generated speech have 
 
 Implemented: five-step onboarding, language pair selection, shared-phone rotated panel, manual tap/hold recording, silence-based automatic mode, real provider pipeline, selected-pair detection, transcript editing/retranslation/copy/delete/share, explicit encrypted native saves, context clearing, bounded context, cancellation, replay, private tester authentication and a durable shared test-turn cap. Browser storage is memory-only.
 
-Not production-ready: consumer accounts, verified in-app purchases, production free-tier entitlements, complete organization administration, hosted HTTPS API, store policies/support identity and native release signing. Billing and organization files are architectural foundations only. No purchases are offered. The 25-language catalog is a candidate catalog, not a claim that every language passed device testing. Static quick phrases currently require English in the selected pair.
+Not production-ready: consumer accounts, verified in-app purchases, production free-tier entitlements, complete organization administration, hosted HTTPS API, store policies/support identity and native release signing. Billing and organization files are architectural foundations only. No purchases are offered. The 57-language catalog follows OpenAI's documented speech-output language list; transcription quality and the end-to-end experience still need real-device validation per language. Static quick phrases currently require English in the selected pair.
 
 The dependency audit reports upstream Expo/Metro/tooling advisories. Compatible `npm audit fix` did not resolve them; do not use a forced downgrade as a release fix. Review before public release.
 

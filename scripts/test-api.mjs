@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 import assert from "node:assert/strict";
 const env = parseEnv(readFileSync(new URL("../.env", import.meta.url), "utf8"));
-const base = "http://127.0.0.1:8787";
+const base = process.env.AVELLO_TEST_API_URL || "http://127.0.0.1:8787";
 async function call(path, body, token, method = "POST") {
   const r = await fetch(base + path, {
     method,

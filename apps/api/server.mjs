@@ -49,6 +49,9 @@ const codes = [
   "no",
   "da",
   "fi",
+  "af", "hy", "az", "be", "bs", "bg", "ca", "hr", "cs", "et", "gl",
+  "hu", "is", "kn", "kk", "lv", "lt", "mk", "ms", "mr", "mi", "ne",
+  "fa", "ro", "sr", "sk", "sl", "sw", "tl", "ta", "ur", "cy",
 ];
 const models = {
   stt: env.SPEECH_RECOGNITION_MODEL || "gpt-4o-mini-transcribe",
