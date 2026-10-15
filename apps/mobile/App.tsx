@@ -367,7 +367,7 @@ function AppContent() {
     }
     if (
       (now - started.current > 30000 && (!autoRef.current || spoken.current)) ||
-      (autoRef.current && spoken.current && now - lastVoice.current > 1100)
+      (autoRef.current && spoken.current && now - lastVoice.current > 750)
     )
       void finish();
 

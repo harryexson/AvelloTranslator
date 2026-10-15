@@ -51,10 +51,11 @@ const codes = [
   "fi",
   "af", "hy", "az", "be", "bs", "bg", "ca", "hr", "cs", "et", "gl",
   "hu", "is", "kn", "kk", "lv", "lt", "mk", "ms", "mr", "mi", "ne",
-  "fa", "ro", "sr", "sk", "sl", "sw", "tl", "ta", "ur", "cy",
+  "fa", "ro", "rw", "sr", "sk", "sl", "so", "sw", "tl", "ta",
+  "tum", "ur", "cy", "ig", "am", "ny", "yo", "zu",
 ];
 const models = {
-  stt: env.SPEECH_RECOGNITION_MODEL || "gpt-4o-mini-transcribe",
+  stt: env.SPEECH_RECOGNITION_MODEL || "gpt-transcribe",
   translation: env.TRANSLATION_MODEL || "gpt-4.1-mini",
   tts: env.TEXT_TO_SPEECH_MODEL || "gpt-4o-mini-tts",
 };

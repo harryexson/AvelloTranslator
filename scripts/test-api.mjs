@@ -22,6 +22,19 @@ const {
 } = await call("/session", { accessCode: env.AVELLO_TEST_ACCESS_CODE });
 assert.ok(token);
 assert.equal((await call("/turn", { pair: ["en", "en"] }, token)).status, 400);
+const expandedLanguages = ["rw", "ny", "ig", "yo", "zu", "so", "am", "tum"];
+for (const code of expandedLanguages) {
+  const result = await call("/turn", {
+    id: `language-check-${code}-${Date.now()}`,
+    pair: ["en", code],
+    source: "en",
+    mode: "Everyday",
+    text: "",
+  }, token);
+  assert.equal(result.status, 400);
+  assert.equal(result.data.error, "Send a short message or supported recording.");
+}
+console.log(`PASS: API recognizes ${expandedLanguages.length} added languages`);
 console.log("PASS: authorization and validation");
 if (process.argv.includes("--live")) {
   const id = "integration-" + Date.now();
@@ -63,7 +76,7 @@ if (process.argv.includes("--live")) {
       {
         id: id + "-audio",
         pair: ["en", "es"],
-        source: "es",
+        source: "auto",
         mode: "Everyday",
         audio: result.data.audio,
         mime: "audio/mpeg",
