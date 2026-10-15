@@ -360,8 +360,12 @@ function AppContent() {
   const onRecordingTick=useEffectEvent(() => {
     if (!recording.isRecording) return;
     const now = Date.now();
-    if(autoRef.current&&!spoken.current&&now-started.current>30000){void renewSilentRecording();return;}
-    if ((recording.metering ?? -160) > -55) {
+    // Keep long pre-speech silence out of uploads so STT doesn't spend time
+    // processing an idle recording before a conversation turn begins.
+    if(autoRef.current&&!spoken.current&&now-started.current>10000){void renewSilentRecording();return;}
+    // Expo reports input level in dBFS. Ignore low-level room noise so Auto
+    // doesn't mistake it for speech and hold the recording until its timeout.
+    if ((recording.metering ?? -160) > -42) {
       spoken.current = true;
       lastVoice.current = now;
     }

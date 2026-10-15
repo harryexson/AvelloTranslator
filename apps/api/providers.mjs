@@ -79,6 +79,15 @@ export class OpenAIProvider {
         if (!unverifiedTranscriptionHints.has(language))
           form.append("languages[]", language);
       }
+      if ((hints || []).some((language) => unverifiedTranscriptionHints.has(language))) {
+        const expected = (pair || [])
+          .map((code) => `${languageNames[code] || code} (${code})`)
+          .join(" and ");
+        form.append(
+          "prompt",
+          `Expected speech languages: ${expected}. Transcribe faithfully in the language spoken. Do not translate the recording or substitute a related language.`,
+        );
+      }
     } else if (source !== "auto" && !unverifiedTranscriptionHints.has(source)) {
       form.append("language", source);
     }
