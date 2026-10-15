@@ -106,6 +106,7 @@ function AppContent() {
   const autoRef = useRef(false);
   const spoken = useRef(false);
   const lastVoice = useRef(0);
+  const speechStarted = useRef(0);
   const started = useRef(0);
   const files = useRef<string[]>([]);
   const screenRef = useRef(screen);
@@ -176,11 +177,9 @@ function AppContent() {
       if(localDeviceTest){await provisionDeviceSession();return;}
       setStatus("Connection needed");throw Error("Connect the Avello test service in Settings before speaking. The tester access code is in your local .env file; it is different from your OpenAI key.");
     }
-    try { await request(base,"/usage",undefined,token,undefined,"GET"); }
-    catch(e){
-      if(e instanceof ApiError && e.status===401){setConnected(false);setToken("");await vault.remove("token");if(localDeviceTest){await provisionDeviceSession();return;}throw Error("Your secure test session expired. Reconnect in Settings, then try again.");}
-      setStatus("Speech service unavailable");throw Error("Avello cannot reach the speech service. Check the backend address and that your phone and computer are on the same Wi-Fi.");
-    }
+    // Session validity and reachability are checked by the turn request itself.
+    // A separate /usage request here added a full network round-trip before
+    // every recording began, making the microphone feel unresponsive.
   }
   async function provisionDeviceSession(){
     setStatus("Connecting to the local speech service…");
@@ -241,6 +240,7 @@ function AppContent() {
       if (epoch !== generation.current || (source !== "auto" && hold && !held.current)) return;
       direction.current = source;
       spoken.current = false;
+      speechStarted.current = 0;
       lastVoice.current = Date.now();
       started.current = Date.now();
       recorder.record();
@@ -366,12 +366,14 @@ function AppContent() {
     // Expo reports input level in dBFS. Ignore low-level room noise so Auto
     // doesn't mistake it for speech and hold the recording until its timeout.
     if ((recording.metering ?? -160) > -42) {
+      if (!spoken.current) speechStarted.current = now;
       spoken.current = true;
       lastVoice.current = now;
     }
     if (
       (now - started.current > 30000 && (!autoRef.current || spoken.current)) ||
-      (autoRef.current && spoken.current && now - lastVoice.current > 750)
+      (autoRef.current && spoken.current && now - lastVoice.current > 450) ||
+      (autoRef.current && spoken.current && now - speechStarted.current > 12000)
     )
       void finish();
 
@@ -384,7 +386,7 @@ function AppContent() {
       resumeTimer.current = setTimeout(() => {
         if (autoRef.current && screenRef.current === "conversation")
           void begin("auto");
-      }, 650);
+      }, 200);
     }
   });
   useEffect(()=>{const sub=player.addListener("playbackStatusUpdate",state=>onPlaybackTick(state.didJustFinish));return()=>sub.remove();},[player]);
