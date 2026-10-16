@@ -462,7 +462,7 @@ function AppContent() {
             style={s.onboarding}
           >
             <Text style={s.logo}>avello</Text>
-            <Image source={step === 2 ? require('../../assets/avello-front-desk.jpg') : step === 3 ? require('../../assets/avello-colleagues.jpg') : require('../../assets/avello-shared-journey.jpg')} style={s.onboardingPhoto} accessibilityLabel={step === 2 ? "A warm welcome at reception" : step === 3 ? "Colleagues sharing a conversation around a tablet" : "Two women getting to know each other over one shared phone"} />
+            <Image resizeMode="contain" source={step === 2 ? require('../../assets/avello-front-desk.jpg') : step === 3 ? require('../../assets/avello-colleagues.jpg') : require('../../assets/avello-shared-journey.jpg')} style={s.onboardingPhoto} accessibilityLabel={step === 2 ? "A warm welcome at reception" : step === 3 ? "Colleagues sharing a conversation around a tablet" : "Two women getting to know each other over one shared phone"} />
             <Text style={s.eyebrow}>ONE PHONE. TWO PEOPLE.</Text>
             <Text style={s.hero}>
               {

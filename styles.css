@@ -135,22 +135,25 @@ main{max-width:1320px}
 
 /* Human moments: warm editorial photography in the existing Avello palette. */
 .business-welcome-photo{position:relative;margin:32px 0 28px;border-radius:24px;overflow:hidden;background:#eee9ff}
-.business-welcome-photo img{display:block;width:100%;height:360px;object-fit:cover;object-position:center 44%}
-.business-welcome-photo figcaption{position:absolute;inset:auto 0 0;padding:58px 28px 24px;background:linear-gradient(transparent,rgba(37,35,62,.82));color:#fff;display:flex;justify-content:space-between;gap:20px;align-items:end}
+.business-welcome-photo img{display:block;width:100%;height:auto;object-fit:contain}
+.business-welcome-photo figcaption{position:static;padding:22px 28px;background:#eee9ff;color:#25233e;display:flex;justify-content:space-between;gap:20px;align-items:end}
 .business-welcome-photo figcaption span{font-family:Manrope,sans-serif;font-size:25px;font-weight:600;letter-spacing:-.7px}
-.business-welcome-photo figcaption small{font-size:13px;color:#fff}
+.business-welcome-photo figcaption small{font-size:13px;color:#5039c3}
 .use-cases.human-stories{display:block;padding:72px 0}
 .human-stories-heading{display:flex;justify-content:space-between;gap:50px;align-items:end;margin-bottom:32px}
 .human-stories-heading>p{max-width:340px;color:var(--muted,#777489);font-size:16px;line-height:1.7;margin:0}
 .human-story-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
 .human-story{overflow:hidden;border-radius:22px;background:#f6f6fb;border:1px solid #e9e5f0}
 .human-story:nth-child(2){background:#fff0e6;border-color:#f5e3d9}
-.human-story img{display:block;width:100%;aspect-ratio:1.4;object-fit:cover}
+.human-story img{display:block;width:100%;height:auto;object-fit:contain}
 .human-story>div{padding:27px 24px 28px}
 .human-story .eyebrow{font-size:10px;letter-spacing:1.7px}
 .human-story h3{font-family:Manrope,sans-serif;font-size:23px;line-height:1.3;letter-spacing:-.8px;margin:14px 0 12px;color:#25233e}
 .human-story p{font-size:14px;line-height:1.75;color:#777489;margin:0 0 22px}
 .human-story a{display:flex;justify-content:space-between;align-items:center;gap:10px;color:#5039c3;font-size:13px;font-weight:600;text-decoration:none;min-height:44px}
 .human-story a:hover{text-decoration:underline}
-@media(max-width:850px){.human-story-grid{gap:14px}.human-story>div{padding:22px 18px}.human-story h3{font-size:20px}.business-welcome-photo img{height:310px}}
-@media(max-width:600px){.human-stories-heading{display:block}.human-stories-heading>p{margin-top:22px;max-width:none}.human-story-grid{grid-template-columns:1fr;gap:24px}.human-story img{aspect-ratio:1.5}.human-story>div{padding:25px}.business-welcome-photo{border-radius:18px}.business-welcome-photo img{height:290px}.business-welcome-photo figcaption{display:block;padding:55px 20px 20px}.business-welcome-photo figcaption span{display:block;font-size:21px;margin-bottom:7px}.use-cases.human-stories{padding:48px 0}}
+@media(max-width:850px){.human-story-grid{gap:14px}.human-story>div{padding:22px 18px}.human-story h3{font-size:20px}.business-welcome-photo img{height:auto}}
+@media(max-width:600px){.human-stories-heading{display:block}.human-stories-heading>p{margin-top:22px;max-width:none}.human-story-grid{grid-template-columns:1fr;gap:24px}.human-story img{height:auto}.human-story>div{padding:25px}.business-welcome-photo{border-radius:18px}.business-welcome-photo img{height:auto}.business-welcome-photo figcaption{display:block;padding:20px}.business-welcome-photo figcaption span{display:block;font-size:21px;margin-bottom:7px}.use-cases.human-stories{padding:48px 0}}
+
+/* Preserve the complete hero photograph at every viewport width. */
+.hero-photo{min-height:0;height:auto;align-self:center;background:#eee9ff}.hero-photo img{display:block;position:static;width:100%;height:auto;object-fit:contain;transform:none}.hero-photo:after{display:none}.photo-caption{position:static;padding:20px 24px;background:#eee9ff;color:#25233e}.photo-caption small{color:#777489}.caption-spark{color:#6951df}.caption-wave i{background:#6951df}@media(max-width:760px){.hero-photo{min-height:0;height:auto;align-self:stretch}.photo-caption{padding:16px}}
