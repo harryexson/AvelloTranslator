@@ -5,6 +5,7 @@
   "description": "Avello shared-phone voice interpreter",
   "scripts": {
     "build:web": "node scripts/build-web.mjs",
+    "business:check": "node scripts/check-business-config.mjs",
     "start": "node server.mjs",
     "check": "node --check app.js && node --check server.mjs && node --check scripts/check-environment.mjs",
     "config:check": "node scripts/check-environment.mjs",
@@ -12,7 +13,7 @@
     "mobile": "npm --prefix apps/mobile start -- --go",
     "api": "node apps/api/server.mjs",
     "typecheck": "npm --prefix apps/mobile run typecheck",
-    "test": "node --test scripts/providers.test.mjs",
+    "test": "node --test scripts/providers.test.mjs scripts/business.test.mjs",
     "test:api": "node scripts/test-api.mjs",
     "test:live": "node scripts/test-api.mjs --live",
     "check:secrets": "node scripts/check-mobile-secrets.mjs",
@@ -20,5 +21,8 @@
     "preview:api": "node --use-system-ca scripts/start-preview-api.mjs"
   },
   "license": "ISC",
-  "type": "commonjs"
+  "type": "commonjs",
+  "devDependencies": {
+    "@electric-sql/pglite": "0.5.10"
+  }
 }

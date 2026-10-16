@@ -2,17 +2,23 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseEnv } from 'node:util';
+import { createBusinessHandler } from './api/business.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
-const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.md': 'text/plain', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png' };
+let localEnvironment = {};
+try { localEnvironment = parseEnv(await readFile(path.join(root, '.env'), 'utf8')); } catch {}
+const businessHandler = createBusinessHandler({ environment: { ...localEnvironment, ...process.env } });
+const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.md': 'text/plain', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png' };
 http.createServer(async (req, res) => {
   try {
     const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+    if (pathname === '/api/business') return await businessHandler(req, res);
     const name = pathname === '/' ? 'index.html' : pathname.slice(1);
-    const allowed = ['index.html', 'styles.css', 'app.js', 'design-tokens.json', 'DESIGN-SYSTEM.md', 'README.md', 'assets/avello-conversation-hero-clean.png'];
+    const allowed = ['index.html', 'styles.css', 'app.js', 'design-tokens.json', 'DESIGN-SYSTEM.md', 'README.md', 'assets/avello-conversation-hero-clean.png', 'business.html', 'business.css', 'business.js', 'business-landing.js', 'business/catalog.mjs'];
     if (!allowed.includes(name)) { res.writeHead(404); res.end('Not found'); return; }
     const file = await readFile(path.join(root, name));
     res.writeHead(200, { 'Content-Type': `${types[path.extname(name)] || 'text/plain'}; charset=utf-8`, 'Cache-Control': 'no-cache' });
     res.end(file);
   } catch { res.writeHead(404); res.end('Not found'); }
-}).listen(4173, '127.0.0.1', () => console.log('Avello design preview: http://127.0.0.1:4173'));
+}).listen(Number(process.env.PORT) || 4173, '127.0.0.1', () => console.log(`Avello preview: http://127.0.0.1:${Number(process.env.PORT) || 4173}`));

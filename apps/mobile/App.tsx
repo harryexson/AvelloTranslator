@@ -27,13 +27,15 @@ import { readAudio, audioFile, removeAudio } from "./audioFiles";
 import * as Clipboard from "expo-clipboard";
 import { colors as c, languages, language, modes, Turn } from "./catalog";
 import { vault, request, ApiError } from "./services";
+import BusinessAccount from './BusinessAccount';
 type Screen =
   | "onboarding"
   | "home"
   | "setup"
   | "conversation"
   | "history"
-  | "settings";
+  | "settings"
+  | "business";
 const isPrivateTestAddress = (address: string) =>
   /^(10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})$/.test(address);
 function Button({
@@ -452,6 +454,7 @@ function AppContent() {
   return (
     <SafeAreaView style={s.safe}>
       <View style={s.app}>
+        {screen === 'business' ? <BusinessAccount onBack={() => setScreen('home')} /> : null}
         {screen === "onboarding" ? (
           <LinearGradient
             colors={["#EEE9FF", "#FFFFFF", "#FFF0E6"]}
@@ -568,6 +571,7 @@ function AppContent() {
               title={`Saved conversations · ${history.length}`}
               onPress={() => setScreen("history")}
             />
+            <Button quiet title="Avello Business · Front-desk workspace" onPress={() => setScreen('business')} />
             <Text style={s.caption}>Real people. Real connection.</Text>
           </ScrollView>
         ) : null}
@@ -777,6 +781,7 @@ function AppContent() {
           <ScrollView contentContainerStyle={s.content}>
             {header("Settings", settingsReturn)}
             <Text style={s.hero}>Make it yours.</Text>
+            <Button quiet title="Business account & subscription" onPress={() => setScreen('business')} />
             <Text style={s.title}>Test connection</Text>
             <Text style={s.body}>
               {localDeviceTest ? "The local Expo Go service connects automatically on your private Wi-Fi. Your OpenAI key stays on the server." : "Enter your Avello backend address and tester access code. Your OpenAI key stays on the server."}
@@ -864,8 +869,8 @@ function AppContent() {
               }}
             />
             <Text style={s.caption}>
-              Internal testing build. Purchases and organizational accounts are
-              not enabled.
+              Business accounts and subscriptions are available through the
+              Business account screen once store products are configured.
             </Text>
           </ScrollView>
         ) : null}
