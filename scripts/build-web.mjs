@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 const root = process.cwd();
 const output = resolve(root, 'dist');
 const publicFiles = ['index.html', 'styles.css', 'app.js', 'DESIGN-SYSTEM.md'];
-const publicAssets = ['assets/avello-conversation-hero.jpg'];
+const publicAssets = ['assets/avello-conversation-hero-clean.png'];
 
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });

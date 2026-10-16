@@ -18,10 +18,10 @@
 .header-cta:hover,.hero-primary:hover{background:var(--iris-dark);transform:translateY(-1px)}
 .header-cta .icon,.hero-primary .icon,.hero-secondary .icon{width:16px;height:16px}
 main{max-width:1320px}
-.landing-hero{display:grid;grid-template-columns:minmax(350px,.78fr) minmax(0,1.22fr);align-items:stretch;margin:20px 0 0;min-height:545px;overflow:hidden;border-radius:26px;background:linear-gradient(128deg,#fff 10%,#f5f2ff 100%);position:relative;box-shadow:0 22px 70px -45px #56438b62}
+.landing-hero{display:grid;grid-template-columns:minmax(350px,.88fr) minmax(0,1.12fr);align-items:stretch;margin:20px 0 0;min-height:545px;overflow:hidden;border-radius:26px;background:linear-gradient(128deg,#fff 10%,#f5f2ff 100%);position:relative;box-shadow:0 22px 70px -45px #56438b62}
 .landing-copy{padding:64px 18px 50px 61px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;position:relative;z-index:1}
 .landing-copy .eyebrow{font-size:10px;letter-spacing:1.4px}
-.landing-copy h1{font-size:clamp(43px,5vw,64px);line-height:1.06;letter-spacing:-3.4px;margin:19px 0 19px;font-weight:700}
+.landing-copy h1{font-size:clamp(43px,4.5vw,60px);line-height:1.06;letter-spacing:-3.4px;margin:19px 0 19px;font-weight:700}
 .landing-copy h1 span{color:var(--iris)}
 .landing-copy>p{max-width:430px;color:#615f75;font-size:15px;line-height:1.7;margin:0}
 .hero-actions{display:flex;align-items:center;gap:18px;margin-top:25px}
