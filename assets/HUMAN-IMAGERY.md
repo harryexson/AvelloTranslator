@@ -1,5 +1,11 @@
 # Avello human imagery
 
+## avello-campus-conversation.jpg
+
+Original image generated with the built-in image generation tool. Used in the landing hero, walking use case, and mobile home. JPEG optimized at quality 85. The full composition is preserved with contain rendering.
+
+Create one photorealistic editorial lifestyle photograph for Avello, a friendly face-to-face language translation app. Landscape 3:2 composition. Two college-age adults, both clearly about 20 to 23 years old: a Black male university student and an East Asian female university student, walking side by side along a leafy university campus path while carrying on an animated friendly conversation. Both carry casual backpacks, one holds a single phone naturally at waist height, they look toward each other and smile, candid walking movement, realistic anatomy and hands. Frame both people fully from head to shoes with ample breathing room on all edges so neither person is cut off. Background: beautiful ivy-covered university buildings, green lawn, mature trees, softly out of focus students in the distance. Warm late afternoon sunlight, natural skin texture, soft muted lavender sweatshirt and apricot accents in clothing, elevated authentic editorial photography. No table, no cafe, no text, no logos, no watermark, no graphics, no collage, no readable phone screen.
+
 Generated with the built-in image generation tool. These are illustrative scenes, not customer testimonials. JPEG delivery assets are optimized at quality 85; original generated PNGs are retained in the Codex generated images folder.
 
 ## avello-front-desk.jpg
@@ -17,6 +23,6 @@ Create one photorealistic editorial lifestyle photograph for Avello face-to-face
 
 ## Usage and provenance
 
-All photographs shipped by the web build now use the three original generated JPEGs listed above. No stock-photo licensing or recurring stock royalties are attached to these assets. OpenAI terms assign output ownership to the user as between the user and OpenAI, to the extent permitted by law: https://openai.com/policies/terms-of-use/ (checked 2026-10-16). This is not a blanket guarantee about third-party rights. The earlier user-supplied hero image and its edited derivative are retained as source history but are no longer referenced or shipped in the website.
+All photographs shipped by the web build use the four original generated JPEGs listed in this document. No stock-photo licensing or recurring stock royalties are attached to these assets. OpenAI terms assign output ownership to the user as between the user and OpenAI, to the extent permitted by law: https://openai.com/policies/terms-of-use/ (checked 2026-10-16). This is not a blanket guarantee about third-party rights. The earlier user-supplied hero image and its edited derivative are retained as source history but are no longer referenced or shipped in the website.
 
 Layouts preserve the full image, with captions outside the photograph. Mobile Image components explicitly use contain.
