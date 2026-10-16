@@ -4,6 +4,7 @@
   "private": true,
   "description": "Avello shared-phone voice interpreter",
   "scripts": {
+    "build:web": "node scripts/build-web.mjs",
     "start": "node server.mjs",
     "check": "node --check app.js && node --check server.mjs && node --check scripts/check-environment.mjs",
     "config:check": "node scripts/check-environment.mjs",
