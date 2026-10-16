@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useEffectEvent } from "react";
 import {
   View,
+  Image,
   Text,
   Pressable,
   ScrollView,
@@ -461,14 +462,7 @@ function AppContent() {
             style={s.onboarding}
           >
             <Text style={s.logo}>avello</Text>
-            <View style={s.orbs}>
-              <View style={[s.orb, { backgroundColor: c.iris }]}>
-                <Text style={s.orbText}>{step < 2 ? "Hello" : "Hola"}</Text>
-              </View>
-              <View style={[s.orb, s.orbTwo]}>
-                <Text style={[s.orbText, { color: c.ink }]}>Ciao</Text>
-              </View>
-            </View>
+            <Image source={step === 2 ? require('../../assets/avello-front-desk.jpg') : step === 3 ? require('../../assets/avello-colleagues.jpg') : require('../../assets/avello-shared-journey.jpg')} style={s.onboardingPhoto} accessibilityLabel={step === 2 ? "A warm welcome at reception" : step === 3 ? "Colleagues sharing a conversation around a tablet" : "Two women getting to know each other over one shared phone"} />
             <Text style={s.eyebrow}>ONE PHONE. TWO PEOPLE.</Text>
             <Text style={s.hero}>
               {
@@ -537,11 +531,8 @@ function AppContent() {
             <Text style={s.eyebrow}>YOUR AI INTERPRETER</Text>
             <Text style={s.hero}>{"Strangers, until\nyou say hello."}</Text>
             <Text style={s.body}>Talk to anyone. Be understood.</Text>
-            <LinearGradient colors={["#EEE9FF", "#FFF0E6"]} style={s.homeArt}>
-              <Text style={s.hello}>Hello.</Text>
-              <Text style={s.hola}>Hola.</Text>
-              <Text style={s.caption}>One conversation. One shared phone.</Text>
-            </LinearGradient>
+            <Image source={require('../../assets/avello-shared-journey.jpg')} style={s.homePhoto} accessibilityLabel="Two women sharing a friendly café conversation with one phone" />
+            <Text style={s.caption}>One conversation. One shared phone.</Text>
             <View style={s.row}>
               <Text style={s.smallTitle}>{language(pair[0]).name}</Text>
               <Text style={s.back}>⇄</Text>
@@ -1145,6 +1136,8 @@ const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: c.paper },
   app: { flex: 1, width: "100%", maxWidth: 600, alignSelf: "center" },
   content: { padding: 24, gap: 18, paddingBottom: 40 },
+  onboardingPhoto: { width: "100%", height: 190, borderRadius: 24 },
+  homePhoto: { width: "100%", aspectRatio: 1.5, borderRadius: 24 },
   onboarding: { flex: 1, padding: 28, justifyContent: "space-between" },
   header: {
     flexDirection: "row",

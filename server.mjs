@@ -15,7 +15,7 @@ http.createServer(async (req, res) => {
     const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
     if (pathname === '/api/business') return await businessHandler(req, res);
     const name = pathname === '/' ? 'index.html' : pathname.slice(1);
-    const allowed = ['index.html', 'styles.css', 'app.js', 'design-tokens.json', 'DESIGN-SYSTEM.md', 'README.md', 'assets/avello-conversation-hero-clean.png', 'business.html', 'business.css', 'business.js', 'business-landing.js', 'business/catalog.mjs'];
+    const allowed = ['index.html', 'styles.css', 'app.js', 'design-tokens.json', 'DESIGN-SYSTEM.md', 'README.md', 'assets/avello-conversation-hero-clean.png', 'assets/avello-front-desk.jpg', 'assets/avello-shared-journey.jpg', 'assets/avello-colleagues.jpg', 'business.html', 'business.css', 'business.js', 'business-landing.js', 'business/catalog.mjs'];
     if (!allowed.includes(name)) { res.writeHead(404); res.end('Not found'); return; }
     const file = await readFile(path.join(root, name));
     res.writeHead(200, { 'Content-Type': `${types[path.extname(name)] || 'text/plain'}; charset=utf-8`, 'Cache-Control': 'no-cache' });
