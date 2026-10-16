@@ -4,12 +4,17 @@ import { resolve } from 'node:path';
 const root = process.cwd();
 const output = resolve(root, 'dist');
 const publicFiles = ['index.html', 'styles.css', 'app.js', 'DESIGN-SYSTEM.md'];
+const publicAssets = ['assets/avello-conversation-hero.jpg'];
 
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
+await mkdir(resolve(output, 'assets'), { recursive: true });
 
 for (const file of publicFiles) {
   await cp(resolve(root, file), resolve(output, file));
 }
+for (const file of publicAssets) {
+  await cp(resolve(root, file), resolve(output, file));
+}
 
-console.log(`Prepared ${publicFiles.length} static Avello preview files in dist/.`);
+console.log(`Prepared ${publicFiles.length} static files and ${publicAssets.length} image asset in dist/.`);
