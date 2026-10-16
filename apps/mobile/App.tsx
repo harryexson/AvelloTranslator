@@ -531,7 +531,7 @@ function AppContent() {
             <Text style={s.eyebrow}>YOUR AI INTERPRETER</Text>
             <Text style={s.hero}>{"Strangers, until\nyou say hello."}</Text>
             <Text style={s.body}>Talk to anyone. Be understood.</Text>
-            <Image source={require('../../assets/avello-shared-journey.jpg')} style={s.homePhoto} accessibilityLabel="Two women sharing a friendly café conversation with one phone" />
+            <Image resizeMode="contain" source={require('../../assets/avello-campus-conversation.jpg')} style={s.homePhoto} accessibilityLabel="Two students walking and talking together on a leafy university campus" />
             <Text style={s.caption}>One conversation. One shared phone.</Text>
             <View style={s.row}>
               <Text style={s.smallTitle}>{language(pair[0]).name}</Text>
