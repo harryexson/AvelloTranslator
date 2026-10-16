@@ -87,3 +87,11 @@ Shared brand and flow; native interaction conventions. iOS uses safe areas, Dyna
 Machine-readable values are in `design-tokens.json`. Shared CSS variables are in `styles.css`. The prototype is dependency-free HTML/CSS/JavaScript. It uses device speech synthesis for prepared translations when matching voices are installed. It does not implement recognition, streaming translation, native app packaging, account management, subscriptions, or backend storage.
 
 Next requirements to settle: release languages, turn-taking versus automatic listening, translation provider, latency targets, offline behavior, conversation retention, accessibility testing, pricing, and native delivery approach. Client secrets must not be bundled in an app; a production translation provider needs an authenticated server boundary or provider-supported short-lived credentials.
+
+## Landing page and screen concepts
+
+The web landing page now carries the shared-phone idea through the full product story: the face-to-face hero, a three-step explanation, an interactive iOS/Android conversation preview, use cases, privacy notes, and an FAQ. It keeps the existing Iris and Apricot colors and the Manrope / DM Sans pairing. The supplied café image is used as the hero scene; the working copy is `assets/avello-conversation-hero-clean.png`.
+
+The screen gallery extends the original conversation preview with welcome, language selection, microphone permission context, quick phrases, saved history, saved phrases, profile preferences, and an Avello Plus concept. The Plus screen is intentionally labeled as a concept. There is no price, free trial, billing flow, or purchase action because those details have not been defined. The gallery screens are visual design assets in the web preview; the Expo app’s existing onboarding, setup, conversation, history, and settings flows remain separate native implementations.
+
+The hero crops the supplied photograph responsively to keep both speakers visible, with the caption and message left to the site UI. Screen cards stack into a swipeable rail on narrow displays. The web preview’s microphone controls continue to use prepared sample phrases and browser speech synthesis; they do not record audio or demonstrate live translation.
