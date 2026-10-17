@@ -145,3 +145,7 @@ These are critical/unverified gates, so the production decision remains **NO-GO*
 - Browser UI tool failed kernel initialization; responsive/accessibility visual interaction verification remains BLOCKED.
 
 Production decision: **NO-GO**; the preview is suitable for reviewing the implemented UI and code while the critical release gates above remain open.
+
+## Published review preview
+
+GitHub implementation commit: 4c25f5f on codex/mobile-app. Vercel preview READY: https://avello-translator-fcj9297io.vercel.app ; plan portal: https://avello-translator-fcj9297io.vercel.app/billing.html . Expo preview profile now uses that public business URL. Server secrets are not embedded. A final Android build is requested with versionCode 2 so the latest profile/settings can be installed over the initial preview. iOS signing remains blocked.
