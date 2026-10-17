@@ -104,6 +104,7 @@ export function createBusinessHandler({ fetcher = fetch, environment = env, prov
       }
       const subscription = await entitlement(user.id);
       if (action === 'state') return send(200, { user: { id: user.id, email: user.email }, workspace, subscription });
+      if (action === 'interpret' && e.VERCEL_ENV === 'production') throw fail('Use the metered billing service for production interpretation.', 503);
       if (action !== 'interpret') throw fail('Unknown action.', 404);
       if (!workspace) throw fail('Create your company workspace first.', 403);
       if (!subscription.active) throw fail('An active Avello Business subscription is required. Subscribe in the mobile app using this same account, then refresh your subscription here.', 402);

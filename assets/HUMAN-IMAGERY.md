@@ -32,3 +32,9 @@ Create one photorealistic editorial lifestyle photograph for Avello face-to-face
 The web build uses the generated front-desk, shared-journey, colleagues, and campus-shared-phone JPEGs plus the original user-supplied hero derivative, restored at the user’s explicit request. No stock-photo licensing or recurring stock royalties are attached to these assets. OpenAI terms assign output ownership to the user as between the user and OpenAI, to the extent permitted by law: https://openai.com/policies/terms-of-use/ (checked 2026-10-16). This is not a blanket guarantee about third-party rights. The hero uses the original user-supplied image derivative; its original source license has not been independently verified.
 
 Layouts preserve the full image, with captions outside the photograph. Mobile Image components explicitly use contain.
+
+## Airport and restaurant scenes
+
+avello-airport-help.jpg: original built-in generated scene of an elderly traveler and a younger woman using one phone in an airport. Used in everyday conversation feature and the first mobile onboarding step.
+
+avello-restaurant-order.jpg: original built-in generated restaurant ordering scene; the Avello name alone was blurred with the image tool at the owner’s explicit request. Used under business use cases. JPEG delivery assets at quality 85; existing images preserved.

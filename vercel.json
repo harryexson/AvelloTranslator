@@ -3,5 +3,12 @@
   "framework": null,
   "buildCommand": "npm run build:web",
   "outputDirectory": "dist",
-  "functions": { "api/business.mjs": { "maxDuration": 60 } }
+  "functions": {
+    "api/business.mjs": {
+      "maxDuration": 60
+    },
+    "api/billing.mjs": {
+      "maxDuration": 60
+    }
+  }
 }

@@ -28,7 +28,7 @@ import { readAudio, audioFile, removeAudio } from "./audioFiles";
 import * as Clipboard from "expo-clipboard";
 import { colors as c, languages, language, modes, Turn } from "./catalog";
 import { vault, request, ApiError } from "./services";
-import BusinessAccount from './BusinessAccount';
+import SubscriptionAccount from './SubscriptionAccount';
 type Screen =
   | "onboarding"
   | "home"
@@ -36,7 +36,8 @@ type Screen =
   | "conversation"
   | "history"
   | "settings"
-  | "business";
+  | "business"
+  | "subscription";
 const isPrivateTestAddress = (address: string) =>
   /^(10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})$/.test(address);
 function Button({
@@ -455,14 +456,15 @@ function AppContent() {
   return (
     <SafeAreaView style={s.safe}>
       <View style={s.app}>
-        {screen === 'business' ? <BusinessAccount onBack={() => setScreen('home')} /> : null}
+        {screen === 'subscription' ? <SubscriptionAccount onBack={() => setScreen('home')} /> : null}
+        {screen === 'business' ? <SubscriptionAccount business onBack={() => setScreen('home')} /> : null}
         {screen === "onboarding" ? (
           <LinearGradient
             colors={["#EEE9FF", "#FFFFFF", "#FFF0E6"]}
             style={s.onboarding}
           >
             <Text style={s.logo}>avello</Text>
-            <Image resizeMode="contain" source={step === 2 ? require('../../assets/avello-front-desk.jpg') : step === 3 ? require('../../assets/avello-colleagues.jpg') : require('../../assets/avello-shared-journey.jpg')} style={s.onboardingPhoto} accessibilityLabel={step === 2 ? "A warm welcome at reception" : step === 3 ? "Colleagues sharing a conversation around a tablet" : "Two women getting to know each other over one shared phone"} />
+            <Image resizeMode="contain" source={step === 0 ? require('../../assets/avello-airport-help.jpg') : step === 2 ? require('../../assets/avello-front-desk.jpg') : step === 3 ? require('../../assets/avello-colleagues.jpg') : require('../../assets/avello-shared-journey.jpg')} style={s.onboardingPhoto} accessibilityLabel={step === 0 ? "A younger woman helping an elderly traveler communicate through Avello at an airport" : step === 2 ? "A warm welcome at reception" : step === 3 ? "Colleagues sharing a conversation around a tablet" : "Two women getting to know each other over one shared phone"} />
             <Text style={s.eyebrow}>ONE PHONE. TWO PEOPLE.</Text>
             <Text style={s.hero}>
               {
@@ -562,6 +564,7 @@ function AppContent() {
               title={`Saved conversations · ${history.length}`}
               onPress={() => setScreen("history")}
             />
+            <Button quiet title="Personal plans & usage" onPress={() => setScreen('subscription')} />
             <Button quiet title="Avello Business · Front-desk workspace" onPress={() => setScreen('business')} />
             <Text style={s.caption}>Real people. Real connection.</Text>
           </ScrollView>

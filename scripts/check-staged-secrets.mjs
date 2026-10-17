@@ -3,7 +3,7 @@ import { parseEnv } from 'node:util';
 import { execFileSync, spawnSync } from 'node:child_process';
 
 const environment = parseEnv(readFileSync(new URL('../.env', import.meta.url), 'utf8'));
-const secrets = [environment.OPENAI_API_KEY, environment.AVELLO_TEST_ACCESS_CODE].filter(Boolean);
+const secrets = Object.entries(environment).filter(([name,value]) => value && value.length >= 8 && !name.startsWith('EXPO_PUBLIC_') && /KEY|SECRET|TOKEN|PASSWORD|ACCESS_CODE|AUTHORIZATION/.test(name)).map(([,value])=>value);
 const files = execFileSync('git', ['diff', '--cached', '--name-only', '-z'])
   .toString('utf8').split('\0').filter(Boolean);
 for (const file of files) {
@@ -14,4 +14,4 @@ for (const file of files) {
     process.exit(1);
   }
 }
-console.log(`PASS: ${files.length} staged files checked; local API key and tester code are not staged.`);
+console.log(`PASS: ${files.length} staged files checked; configured server secrets are not staged.`);

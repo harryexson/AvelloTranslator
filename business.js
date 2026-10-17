@@ -51,7 +51,7 @@ $('#account-form').addEventListener('submit',async event=>{
 });
 $('#workspace-form').addEventListener('submit',async event=>{event.preventDefault();const b=event.submitter;b.disabled=true;try{await api('create-workspace',{company:$('#workspace-name').value.trim(),useCase:$('#workspace-use-case').value});await renderState();}catch(error){message(error.message);}finally{b.disabled=false;}});
 $('#sign-out').onclick=async()=>{try{clearVisitor();await api('sign-out',{});generation++;state=null;$('#workspace-view').hidden=true;$('#account-view').hidden=false;$('#sign-out').hidden=true;message('','#account-message');}catch(error){message(error.message);}};
-async function refresh() { const buttons=[$('#refresh-subscription'),$('#check-purchase')];buttons.forEach(b=>b.disabled=true);try{await renderState();if(!state.subscription.active)message('No active business subscription was found. Check that the mobile app uses this email, and restore your store purchase if needed.');}catch(error){message(error.message);}finally{buttons.forEach(b=>b.disabled=false);} }
+async function refresh() { const buttons=[$('#refresh-subscription'),$('#check-purchase')];buttons.forEach(b=>b.disabled=true);try{await renderState();if(!state.subscription.active)message('No active business subscription was found. Check your organization in the web billing portal.');}catch(error){message(error.message);}finally{buttons.forEach(b=>b.disabled=false);} }
 $('#refresh-subscription').onclick=refresh;$('#check-purchase').onclick=refresh;
 $('#new-visitor').onclick=clearVisitor;
 $('#staff-language').onchange=updateLanguages;$('#visitor-language').onchange=updateLanguages;

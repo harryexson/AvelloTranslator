@@ -13,12 +13,13 @@
     "mobile": "npm --prefix apps/mobile start -- --go",
     "api": "node apps/api/server.mjs",
     "typecheck": "npm --prefix apps/mobile run typecheck",
-    "test": "node --test scripts/providers.test.mjs scripts/business.test.mjs",
+    "test": "node --test --test-concurrency=1 scripts/providers.test.mjs scripts/business.test.mjs scripts/billing.test.mjs",
     "test:api": "node scripts/test-api.mjs",
     "test:live": "node scripts/test-api.mjs --live",
     "check:secrets": "node scripts/check-mobile-secrets.mjs",
     "device:api": "node scripts/start-device-test.mjs",
-    "preview:api": "node --use-system-ca scripts/start-preview-api.mjs"
+    "preview:api": "node --use-system-ca scripts/start-preview-api.mjs",
+    "test:billing": "node --test --test-concurrency=1 scripts/billing.test.mjs"
   },
   "license": "ISC",
   "type": "commonjs",

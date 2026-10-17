@@ -1,0 +1,128 @@
+import {OpenAIProvider,interpret} from '../apps/api/providers.mjs';
+import {languageCodes} from '../business/catalog.mjs';
+import {wavSeconds} from '../billing/metering.mjs';
+import {randomUUID,createHash} from 'node:crypto';
+import {plans,passes,addons,getPlan,monthWindow,quotaSummary,approvedProduct,productBindings} from '../billing/catalog.mjs';
+import {billingError as fail,equalSecret,verifyStripeSignature,verifiedRevenueCat,isEntitled,requireRole} from '../billing/verification.mjs';
+const uuid=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(x);
+const hash=x=>createHash('sha256').update(x).digest('hex');
+export function createBillingHandler({environment:e=process.env,fetcher=fetch,now=()=>Date.now()}={}){
+  const active=s=>e.AVELLO_BILLING_ENABLED==='1'&&s?.environment===(e.AVELLO_BILLING_ENV||'sandbox')&&(e.VERCEL_ENV!=='production'||s.environment==='production')&&isEntitled(s,now());
+  async function db(path,{method='GET',body}={}){
+    if(!e.SUPABASE_URL||!e.SUPABASE_SERVICE_ROLE_KEY)throw fail('Billing database is not configured.',503);
+    const r=await fetcher(e.SUPABASE_URL.replace(/\/$/,'')+'/rest/v1/'+path,{method,headers:{apikey:e.SUPABASE_SERVICE_ROLE_KEY,Authorization:`Bearer ${e.SUPABASE_SERVICE_ROLE_KEY}`,'Content-Type':'application/json',Prefer:'return=representation'},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(15000)});
+    const data=r.status===204?null:await r.json();if(!r.ok)throw fail('Billing data unavailable. Please retry; no access has been granted.',503);return data;
+  }
+  const rpc=(name,body)=>db('rpc/'+name,{method:'POST',body});
+  async function stripe(path,{method='GET',body,idempotencyKey}={}){
+    if(!e.STRIPE_SECRET_KEY||!e.STRIPE_API_VERSION)throw fail('Business checkout is not configured.',503);
+    const r=await fetcher('https://api.stripe.com/v1/'+path,{method,headers:{Authorization:`Bearer ${e.STRIPE_SECRET_KEY}`,'Stripe-Version':e.STRIPE_API_VERSION,...(body?{'Content-Type':'application/x-www-form-urlencoded'}:{}),...(idempotencyKey?{'Idempotency-Key':idempotencyKey}:{})},...(body?{body:new URLSearchParams(body).toString()}:{}),signal:AbortSignal.timeout(15000)});
+    const data=await r.json();if(!r.ok)throw fail('The billing provider is unavailable. Please retry.',503);return data;
+  }
+  async function member(account,user,capability){if(!uuid(account))throw fail('Select an account.');const m=(await db(`billing_members?account_id=eq.${account}&user_id=eq.${user.id}&revoked_at=is.null`))[0];requireRole(m,capability);return m;}
+  async function subscription(account){return(await db(`billing_subscriptions?account_id=eq.${account}`))[0]||null;}
+  async function accountState(account,user){const m=await member(account,user,'usage').catch(async err=>{if(err.status!==403)throw err;return member(account,user,'interpret');});const a=(await db(`billing_accounts?id=eq.${account}`))[0];const s=await subscription(account);const plan=getPlan(active(s)?s.plan:a.kind==='consumer'?'free':'');const window=monthWindow(now());const usage=(await db(`billing_usage?account_id=eq.${account}&period_start=eq.${encodeURIComponent(window.start)}`))[0];return{account:a,role:m.role,subscription:s?{plan:s.plan,status:s.status,channel:s.channel,periodEnd:s.period_end,cancelAtEnd:s.cancel_at_end,verifiedAt:s.verified_at,active:active(s)}:null,plan:plan||null,usage:plan?{...quotaSummary((usage?.used_seconds||0)+(usage?.reserved_seconds||0),plan),resetsAt:window.end}:null};}
+  async function saveStripe(s,event){
+    if(!uuid(s.metadata?.avello_account_id))throw fail('Unknown billing account.');
+    const a=(await db(`billing_accounts?id=eq.${s.metadata.avello_account_id}`))[0];if(!a||a.kind!=='business')throw fail('Unknown business account.');
+    const price=s.items?.data?.[0]?.price, item=s.items?.data?.[0];
+    const binding=productBindings(e).find(b=>b.channel==='stripe'&&b.product===price?.id&&b.approved===true&&b.environment===(s.livemode?'production':'sandbox'));
+    if(!binding||e.AVELLO_BILLING_ENABLED!=='1'||(e.VERCEL_ENV==='production'&&!s.livemode)||!getPlan(binding.plan)?.id.startsWith('business_')||s.items.data.length!==1||price.currency?.toUpperCase()!==binding.currency||price.unit_amount!==binding.amountMinor)throw fail('Unapproved billing product.',403);
+    const start=s.current_period_start||item.current_period_start,end=s.current_period_end||item.current_period_end;
+    if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)throw fail('Invalid subscription dates.');
+    await rpc('billing_save_subscription',{account:a.id,provider:'stripe',event:event.id,snapshot:{plan:binding.plan,channel:'stripe',external_id:s.id,customer_id:typeof s.customer==='string'?s.customer:s.customer.id,product:binding.product,status:s.status,period_start:new Date(start*1000).toISOString(),period_end:new Date(end*1000).toISOString(),cancel_at_end:Boolean(s.cancel_at_period_end),environment:binding.environment,source_at:new Date(event.created*1000).toISOString()}});
+  }
+  return async(req,res)=>{
+    const send=(status,value)=>{res.statusCode=status;res.end(JSON.stringify(value));};res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
+    try{
+      const url=new URL(req.url,'http://localhost'),action=url.searchParams.get('action')||'catalog';
+      if(!['GET','POST'].includes(req.method))throw fail('Method not allowed.',405);
+      if(req.method==='GET'&&!['catalog','state','accounts'].includes(action))throw fail('Use POST for this action.',405);
+      if(action==='catalog')return send(200,{plans,passes,addons,launchStatus:'proposed',storeProducts:productBindings(e).filter(b=>b.approved===true&&getPlan(b.plan)?.audience==='consumer'&&b.environment===(e.AVELLO_BILLING_ENV||'sandbox')).map(b=>({product:b.product,channel:b.channel,interval:b.interval})),purchasesEnabled:e.AVELLO_BILLING_ENABLED==='1',seatModel:'Named staff accounts, including owners, admins and viewers. Visitors and tablets are not seats.'});
+      let raw='';if(action==='stripe-webhook'&&req[Symbol.asyncIterator]){for await(const chunk of req){raw+=chunk;if(Buffer.byteLength(raw)>65536)throw fail('Request too large.',413);}if(!raw)throw fail('Raw webhook body is unavailable.',503);}else if(req.body!==undefined)raw=typeof req.body==='string'?req.body:JSON.stringify(req.body);else if(req.method==='POST'){for await(const chunk of req){raw+=chunk;if(Buffer.byteLength(raw)>(action==='interpret'?3500000:65536))throw fail('Request too large.',413);}}if(Buffer.byteLength(raw)>65536)throw fail('Request too large.',413);
+      if(action==='stripe-webhook'){
+        const event=verifyStripeSignature(raw,req.headers['stripe-signature'],e.STRIPE_WEBHOOK_SECRET,now());
+        let sid;if(event.type?.startsWith('customer.subscription.'))sid=event.data?.object?.id;
+        else if(event.type==='checkout.session.completed')sid=event.data?.object?.subscription;
+        else if(event.type==='charge.refunded'){const charge=event.data?.object;if(typeof charge?.customer!=='string')throw fail('Refund requires billing review.',503);await db(`billing_subscriptions?customer_id=eq.${encodeURIComponent(charge.customer)}&channel=eq.stripe`,{method:'PATCH',body:{billing_hold:true,status:'revoked',verified_at:'1970-01-01T00:00:00Z'}});return send(200,{received:true,reviewRequired:true});}
+        else return send(200,{received:true,ignored:true});
+        if(typeof sid!=='string'||!sid.startsWith('sub_'))throw fail('Invalid subscription notification.');
+        await saveStripe(await stripe(`subscriptions/${encodeURIComponent(sid)}`),event);return send(200,{received:true});
+      }
+      if(action==='revenuecat-webhook'){
+        if(!equalSecret(req.headers.authorization,e.REVENUECAT_WEBHOOK_AUTHORIZATION))throw fail('Invalid webhook authorization.',401);
+        // Notifications never grant access. Authenticated refresh re-queries RevenueCat.
+        // Invalidate cache immediately, including transfers/revocations, until reverified.
+        const event=JSON.parse(raw||'{}').event;const ids=[event?.app_user_id,...(event?.transferred_from||[]),...(event?.transferred_to||[])].filter(uuid);
+        for(const id of new Set(ids)){const accounts=await db(`billing_accounts?owner_id=eq.${id}&kind=eq.consumer`);for(const a of accounts)await db(`billing_subscriptions?account_id=eq.${a.id}&channel=in.(apple,google)`,{method:'PATCH',body:{verified_at:'1970-01-01T00:00:00Z'}});}
+        return send(200,{received:true,refreshRequired:true});
+      }
+      const host=req.headers.host||'',origin=`${host.startsWith('127.0.0.1')||host.startsWith('localhost')?'http':'https'}://${host}`;
+      if(req.headers.origin&&req.headers.origin!==origin&&req.headers.origin!==e.AVELLO_BUSINESS_ORIGIN)throw fail('Origin not allowed.',403);
+      if(req.method==='POST'&&!String(req.headers['content-type']).startsWith('application/json'))throw fail('Use JSON.',415);
+      const body=raw?JSON.parse(raw):{};
+      const cookies=Object.fromEntries((req.headers.cookie||'').split(';').filter(x=>x.includes('=')).map(x=>{const i=x.indexOf('=');return[x.slice(0,i).trim(),decodeURIComponent(x.slice(i+1))];}));
+      const token=req.headers.authorization?.replace(/^Bearer /,'')||cookies.avello_biz_access;
+      if(!token||!e.SUPABASE_URL||!e.SUPABASE_PUBLISHABLE_KEY)throw fail('Sign in to continue.',401);
+      const r=await fetcher(e.SUPABASE_URL.replace(/\/$/,'')+'/auth/v1/user',{headers:{apikey:e.SUPABASE_PUBLISHABLE_KEY,Authorization:`Bearer ${token}`},signal:AbortSignal.timeout(15000)});if(!r.ok)throw fail('Sign in again.',401);const user=await r.json();if(!uuid(user.id)||!user.email_confirmed_at)throw fail('Confirm your email first.',403);
+      if(action==='create-account'){
+        const kind=body.kind;if(!['consumer','business'].includes(kind)||typeof body.name!=='string'||body.name.trim().length<2||body.name.length>100||!/^[A-Z]{2}$/.test(body.country||'')||typeof body.industry!=='string'||body.industry.length>100)throw fail('Enter name, country (two-letter code), and industry.');
+        const account=await rpc('billing_create_account',{actor:user.id,account_kind:kind,account_name:body.name.trim(),account_country:body.country,account_industry:body.industry,contact_email:user.email});return send(200,{account});
+      }
+      if(action==='accounts'){const memberships=await db(`billing_members?user_id=eq.${user.id}&revoked_at=is.null`);const accounts=[];for(const m of memberships)accounts.push(await accountState(m.account_id,user));return send(200,{accounts});}
+      const account=body.account||url.searchParams.get('account');
+      if(action==='state')return send(200,await accountState(account,user));
+      if(action==='verify-store'){
+        const m=await member(account,user,'billing');if(m.role!=='owner')throw fail('Owner required.',403);const a=(await db(`billing_accounts?id=eq.${account}`))[0];if(a.kind!=='consumer')throw fail('Store verification is for personal accounts.');
+        if(!e.REVENUECAT_SECRET_API_KEY)throw fail('Store verification is not configured.',503);
+        const rr=await fetcher(`https://api.revenuecat.com/v1/subscribers/${user.id}`,{headers:{Authorization:`Bearer ${e.REVENUECAT_SECRET_API_KEY}`},signal:AbortSignal.timeout(15000)});if(!rr.ok)throw fail('Store verification unavailable. No paid access granted.',503);
+        const verified=verifiedRevenueCat(await rr.json(),e,now()).find(s=>getPlan(s.plan)?.audience==='consumer');
+        if(!verified){await db(`billing_subscriptions?account_id=eq.${account}&channel=in.(apple,google)`,{method:'PATCH',body:{status:'revoked',verified_at:new Date(now()).toISOString()}});return send(200,await accountState(account,user));}
+        await rpc('billing_save_subscription',{account,provider:'revenuecat',event:randomUUID(),snapshot:{plan:verified.plan,channel:verified.channel,external_id:`rc:${user.id}`,product:verified.product,status:verified.status,period_start:verified.periodStart,period_end:verified.periodEnd,cancel_at_end:verified.cancelAtEnd,environment:verified.environment,source_at:new Date(now()).toISOString()}});return send(200,await accountState(account,user));
+      }
+      if(action==='checkout'){
+        await member(account,user,'billing');const a=(await db(`billing_accounts?id=eq.${account}`))[0];if(a.kind!=='business'||!getPlan(body.plan)?.id.startsWith('business_'))throw fail('Choose a business plan.');if(!uuid(body.requestId))throw fail('A checkout request ID is required.');
+        const product=approvedProduct(e,{plan:body.plan,channel:'stripe',environment:e.AVELLO_BILLING_ENV||'sandbox',country:a.country,currency:body.currency||'USD',interval:'monthly'});
+        if(active(await subscription(account)))throw fail('Manage your existing subscription instead of purchasing again.',409);
+        const claimed=await rpc('billing_claim_checkout',{account,request:body.requestId});if(!claimed)throw fail('A checkout is already in progress. Resume the original request or retry after expiry.',409);
+        const base=e.AVELLO_BUSINESS_ORIGIN;if(!base?.startsWith('https://'))throw fail('Configure the public business origin.',503);
+        const session=await stripe('checkout/sessions',{method:'POST',idempotencyKey:`avello:${account}:${body.requestId}`,body:{mode:'subscription','line_items[0][price]':product.product,'line_items[0][quantity]':'1',client_reference_id:account,customer_email:user.email,'subscription_data[metadata][avello_account_id]':account,success_url:`${base}/billing.html?checkout=returned`,cancel_url:`${base}/billing.html?checkout=canceled`}});
+        if(!session.url?.startsWith('https://checkout.stripe.com/'))throw fail('Invalid checkout response.',503);await db(`billing_checkouts?account_id=eq.${account}`,{method:'PATCH',body:{session_id:session.id}});return send(200,{url:session.url});
+      }
+      if(action==='portal'||action==='invoices'){
+        await member(account,user,'billing');const s=await subscription(account);if(s?.channel!=='stripe'||!s.customer_id)throw fail('Use your Apple or Google subscription settings for store purchases.');
+        if(action==='invoices'){const data=await stripe(`invoices?customer=${encodeURIComponent(s.customer_id)}&limit=12`);return send(200,{invoices:data.data.map(i=>({id:i.id,status:i.status,currency:i.currency,amountPaid:i.amount_paid,created:i.created,url:i.hosted_invoice_url}))});}
+        const p=await stripe('billing_portal/sessions',{method:'POST',body:{customer:s.customer_id,return_url:`${e.AVELLO_BUSINESS_ORIGIN}/billing.html`}});if(!p.url?.startsWith('https://billing.stripe.com/'))throw fail('Invalid portal response.',503);return send(200,{url:p.url});
+      }
+      if(action==='interpret'){
+        const m=await member(account,user,'interpret');const a=(await db(`billing_accounts?id=eq.${account}`))[0];const subscriptionRow=await subscription(account);const plan=getPlan(active(subscriptionRow)?subscriptionRow.plan:a.kind==='consumer'?'free':'');
+        if(!plan)throw fail('A verified subscription is required.',402);if(!e.OPENAI_API_KEY||e.AVELLO_METERED_SPEECH_ENABLED!=='1')throw fail('Metered speech is not enabled yet.',503);
+        if(!uuid(body.requestId)||!Array.isArray(body.pair)||body.pair.length!==2||body.pair[0]===body.pair[1]||!body.pair.every(c=>languageCodes.includes(c))||![...body.pair,'auto'].includes(body.source)||body.mime!=='audio/wav'||typeof body.audio!=='string'||!/^[A-Za-z0-9+/]*={0,2}$/.test(body.audio)||body.audio.length>3000000)throw fail('Choose languages and provide one short PCM WAV turn.');
+        const audio=Buffer.from(body.audio,'base64'),seconds=wavSeconds(audio),window=monthWindow(now());
+        const reserved=await rpc('billing_reserve_usage',{account,request:body.requestId,window_start:window.start,seconds,quota:plan.minutes*60});if(!reserved)throw fail('This turn has already been submitted. It will not be charged again.',409);
+        try{
+          const provider=new OpenAIProvider({key:e.OPENAI_API_KEY,models:{stt:e.SPEECH_RECOGNITION_MODEL||'gpt-4o-mini-transcribe',translation:e.TRANSLATION_MODEL||'gpt-4.1-mini',tts:e.TEXT_TO_SPEECH_MODEL||'gpt-4o-mini-tts'}});
+          const result=await interpret({...body,audio,id:body.requestId,mode:'Conversation'},{context:[],version:0},{recognition:provider,translation:provider,speech:provider},AbortSignal.timeout(55000));
+          await rpc('billing_settle_usage',{account,request:body.requestId,consumed:seconds,provider_duration:result.usage.recognitionSeconds,succeeded:true});return send(200,{...result,billing:await accountState(account,user)});
+        }catch(error){await rpc('billing_settle_usage',{account,request:body.requestId,consumed:0,provider_duration:null,succeeded:false});throw error;}
+      }
+      if(action==='locations'||action==='add-location'){
+        await member(account,user,'staff');if(action==='locations')return send(200,{locations:await db(`billing_locations?account_id=eq.${account}`)});const current=await subscription(account);if(!active(current))throw fail('Active business plan required.',402);if(typeof body.name!=='string'||body.name.trim().length<2||body.name.length>100)throw fail('Enter a location name.');return send(200,{location:await rpc('billing_add_location',{account,actor:user.id,location_name:body.name.trim(),location_limit:getPlan(current.plan).locations})});
+      }
+      if(action==='members'){await member(account,user,'staff');return send(200,{members:await db(`billing_members?account_id=eq.${account}`)});}
+      if(action==='invite'){
+        await member(account,user,'staff');const s=await subscription(account);if(!active(s))throw fail('An active business plan is required.',402);if(!['admin','staff','viewer'].includes(body.role)||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email||''))throw fail('Enter an email and staff role.');
+        const inviteToken=randomUUID()+randomUUID();await rpc('billing_invite',{account,actor:user.id,invite_email:body.email.toLowerCase(),invite_role:body.role,hashed_token:hash(inviteToken),seat_limit:getPlan(s.plan).seats});return send(200,{inviteUrl:`${e.AVELLO_BUSINESS_ORIGIN}/billing.html#invite=${inviteToken}`,expiresInDays:7});
+      }
+      if(action==='accept-invite'){
+        if(typeof body.inviteToken!=='string'||body.inviteToken.length!==72)throw fail('Invalid invitation.');const hashed=hash(body.inviteToken);const invitation=(await db(`billing_invitations?token_hash=eq.${hashed}`))[0];if(!invitation)throw fail('Invitation unavailable.',404);const s=await subscription(invitation.account_id);if(!active(s))throw fail('Organization subscription needs attention.',402);return send(200,{account:await rpc('billing_accept_invite',{actor:user.id,actor_email:user.email,hashed_token:hashed,seat_limit:getPlan(s.plan).seats})});
+      }
+      if(action==='revoke-member'){
+        await member(account,user,'staff');if(!uuid(body.userId))throw fail('Invalid staff account.');const target=(await db(`billing_members?account_id=eq.${account}&user_id=eq.${body.userId}`))[0];if(!target||target.role==='owner')throw fail('The owner cannot be removed.',403);await db(`billing_members?account_id=eq.${account}&user_id=eq.${body.userId}`,{method:'PATCH',body:{revoked_at:new Date(now()).toISOString()}});return send(200,{revoked:true});
+      }
+      throw fail('Unknown billing action.',404);
+    }catch(error){send(error.status||503,{error:error.status?error.message:'Billing is temporarily unavailable. Please retry.'});}
+  };
+}
+export const config={api:{bodyParser:false}};
+export default createBillingHandler();

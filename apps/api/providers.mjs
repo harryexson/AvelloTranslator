@@ -59,6 +59,7 @@ export class OpenAIProvider {
   async transcribe({ audio, mime, source, pair }, signal) {
     const formats = {
       "audio/webm": "webm",
+      "audio/wav": "wav",
       "audio/mp4": "m4a",
       "audio/mpeg": "mp3",
     };
