@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 
 const root = process.cwd();
 const output = resolve(root, 'dist');
-const publicFiles = ['index.html', 'styles.css', 'app.js', 'DESIGN-SYSTEM.md', 'business.html', 'business.css', 'business.js', 'business-landing.js', 'billing.html', 'billing.js', 'billing.css'];
+const publicFiles = ['index.html', 'styles.css', 'app.js', 'DESIGN-SYSTEM.md', 'business.html', 'business.css', 'business.js', 'business-landing.js', 'billing.html', 'billing.js', 'billing.css', 'personal.html', 'personal.js', 'personal.css'];
 const publicAssets = ['assets/avello-front-desk.jpg', 'assets/avello-shared-journey.jpg', 'assets/avello-colleagues.jpg', 'assets/avello-original-hero.jpg', 'assets/avello-campus-shared-phone.jpg', 'assets/avello-airport-help.jpg', 'assets/avello-restaurant-order.jpg'];
 
 await rm(output, { recursive: true, force: true });

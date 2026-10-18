@@ -1,0 +1,11 @@
+# Personal plans page
+
+Reference lock: retain Avello's existing Manrope headings, DM Sans body, iris primary actions, pale lavender surfaces and apricot accents. The existing landing page controls the visual style; the existing billing catalogue controls the plans and prices. Refero's bundled craft and copywriting references guide keyboard focus, clear labels and explicit next steps. The campus photograph remains uncropped, using its natural aspect ratio.
+
+Landing navigation, hero, footer and personal plan section link to `personal.html`. It compares the existing Free, Plus, Pro and Max proposals without changing prices, quotas or paid entitlements. Monthly/yearly selection updates prices while keeping the monthly allowance explicit. Every plan opens an accessible native dialog with Apple/Android choices.
+
+Before publication, both store choices show Coming soon. No account or subscription is created by a click. After publication, configure `AVELLO_APP_STORE_URL` and `AVELLO_GOOGLE_PLAY_URL` in the server environment and redeploy. The page reads only these public listing URLs from the existing public config endpoint, validating HTTPS and the specific official app listing. Missing, invalid or unavailable configuration retains the coming-soon state. No generic store search or guessed package listing is used.
+
+Visitors download the app from a published listing, create/sign in to their Avello account, and confirm any paid subscription inside the app with Apple/Google billing. Linking a listing does not implement a promoted in-store subscription checkout, deferred deep link or automatic plan selection. Store publication, product setup, RevenueCat verification and live account configuration remain separate prerequisites.
+
+Validation: static web build, JavaScript module syntax and diff checks passed. Isolated Edge tests passed for landing navigation, all four catalogue plans, yearly pricing, monthly allowances, dialog dismissal/focus, mobile width, image loading, official listing URL routing, invalid link rejection and unavailable configuration fallback. Store URLs in tests are fixtures; no store checkout or account was opened. Desktop and mobile screenshots were visually reviewed.
