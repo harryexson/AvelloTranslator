@@ -43,4 +43,5 @@ The OpenAI key alone cannot provide business authentication, subscriptions or cr
 - GitHub implementation commit: 2def39f on codex/mobile-app.
 - Explicit Vercel Preview: https://avello-translator-31svfz5r8.vercel.app (Ready; includes a 29.73 MB billing function). Cloud decoder execution remains unverified until accounts are configured.
 - The existing Vercel Git integration treats codex/mobile-app as its production branch and automatically deployed the push. No production credentials or billing flags were added. A separate explicit Preview was created for the approved OpenAI key.
-- Android 0.1.1 / versionCode 3 build submitted to EAS: cf5a7178-89b0-4640-a08c-43f820dc1f6d. Status at submission: in progress; this is not an installable artifact yet.
+- Android 0.1.1 / versionCode 3 EAS build finished: cf5a7178-89b0-4640-a08c-43f820dc1f6d. Installable APK: https://expo.dev/artifacts/eas/mY2z6hnYO56u8-gsqec74EDcl5BWu0m7IOBUvs6YN3k.apk . Build completion does not establish device microphone or hosted business acceptance testing.
+- Final web Preview: https://avello-translator-le18x7j8w.vercel.app (Ready). This also includes the browser 19-second recording cutoff, leaving headroom for the decoder's 20-second limit. The APK points to the preceding Preview with the same account/speech APIs.
