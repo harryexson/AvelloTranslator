@@ -16,7 +16,7 @@
       },
       "channel": "preview",
       "env": {
-        "EXPO_PUBLIC_BUSINESS_URL": "https://avello-translator-fcj9297io.vercel.app"
+        "EXPO_PUBLIC_BUSINESS_URL": "https://avello-translator-31svfz5r8.vercel.app"
       }
     },
     "production": {

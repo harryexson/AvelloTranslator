@@ -13,7 +13,7 @@ Status: tested implementation, pending live account and billing configuration. T
 
 ## Evidence
 
-- 43 automated tests passed, including real compressed-audio decoding, authorization, subscription verification, quota reservation/release, webhook ordering and PostgreSQL tenant isolation.
+- 45 automated tests passed, including real compressed-audio decoding, authorization, subscription verification, quota reservation/release, webhook ordering and PostgreSQL tenant isolation.
 - Isolated Edge browser checks passed: typed turns, fake-microphone MediaRecorder uploads, actual browser audio playback, organization selection, new-visitor clearing, quota recovery, viewer denial, tablet layout and existing landing images. Account/provider HTTP responses in these browser checks were mocked; these do not prove hosted billing works.
 - Live local OpenAI provider test passed: translation, synthesized speech, transcription and reverse translation. Measured text translation plus synthesis: about 3.4 seconds. Audio transcription plus reverse translation and synthesis: about 4.3 seconds. These are single test observations, not a latency guarantee or multilingual accuracy certification.
 - TypeScript, ESLint and static web build passed. Android and iOS JavaScript bundle export passed. Signed device builds are a separate validation step.
@@ -37,3 +37,10 @@ Status: tested implementation, pending live account and billing configuration. T
 - Accuracy for Chichewa, Tumbuka and other low-resource languages needs testing with native speakers. Current provider coverage does not establish equal accuracy across languages.
 
 The OpenAI key alone cannot provide business authentication, subscriptions or cross-device entitlements. Those depend on the services above.
+
+## Deployment record
+
+- GitHub implementation commit: 2def39f on codex/mobile-app.
+- Explicit Vercel Preview: https://avello-translator-31svfz5r8.vercel.app (Ready; includes a 29.73 MB billing function). Cloud decoder execution remains unverified until accounts are configured.
+- The existing Vercel Git integration treats codex/mobile-app as its production branch and automatically deployed the push. No production credentials or billing flags were added. A separate explicit Preview was created for the approved OpenAI key.
+- Android 0.1.1 / versionCode 3 build submitted to EAS: cf5a7178-89b0-4640-a08c-43f820dc1f6d. Status at submission: in progress; this is not an installable artifact yet.
