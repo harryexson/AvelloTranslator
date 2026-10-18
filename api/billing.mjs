@@ -1,17 +1,17 @@
+import {normalizeAudio} from '../billing/audio.mjs';
 import {OpenAIProvider,interpret} from '../apps/api/providers.mjs';
-import {languageCodes} from '../business/catalog.mjs';
-import {wavSeconds} from '../billing/metering.mjs';
+import {languageCodes,scenarios} from '../business/catalog.mjs';
 import {randomUUID,createHash} from 'node:crypto';
 import {plans,passes,addons,getPlan,monthWindow,quotaSummary,approvedProduct,productBindings} from '../billing/catalog.mjs';
 import {billingError as fail,equalSecret,verifyStripeSignature,verifiedRevenueCat,isEntitled,requireRole} from '../billing/verification.mjs';
 const uuid=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(x);
 const hash=x=>createHash('sha256').update(x).digest('hex');
-export function createBillingHandler({environment:e=process.env,fetcher=fetch,now=()=>Date.now()}={}){
+export function createBillingHandler({environment:e=process.env,fetcher=fetch,now=()=>Date.now(),providerFactory=config=>new OpenAIProvider(config)}={}){
   const active=s=>e.AVELLO_BILLING_ENABLED==='1'&&s?.environment===(e.AVELLO_BILLING_ENV||'sandbox')&&(e.VERCEL_ENV!=='production'||s.environment==='production')&&isEntitled(s,now());
   async function db(path,{method='GET',body}={}){
     if(!e.SUPABASE_URL||!e.SUPABASE_SERVICE_ROLE_KEY)throw fail('Billing database is not configured.',503);
     const r=await fetcher(e.SUPABASE_URL.replace(/\/$/,'')+'/rest/v1/'+path,{method,headers:{apikey:e.SUPABASE_SERVICE_ROLE_KEY,Authorization:`Bearer ${e.SUPABASE_SERVICE_ROLE_KEY}`,'Content-Type':'application/json',Prefer:'return=representation'},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(15000)});
-    const data=r.status===204?null:await r.json();if(!r.ok)throw fail('Billing data unavailable. Please retry; no access has been granted.',503);return data;
+    const data=r.status===204?null:await r.json();if(!r.ok){if(data?.message?.includes('Interpretation allowance reached'))throw fail('Your monthly interpretation allowance is used up. Review your plan before starting another turn.',402);if(data?.message?.includes('Request rate exceeded'))throw fail('Too many requests. Please pause before trying again.',429);throw fail('Billing data unavailable. Please retry; no access has been granted.',503);}return data;
   }
   const rpc=(name,body)=>db('rpc/'+name,{method:'POST',body});
   async function stripe(path,{method='GET',body,idempotencyKey}={}){
@@ -21,7 +21,7 @@ export function createBillingHandler({environment:e=process.env,fetcher=fetch,no
   }
   async function member(account,user,capability){if(!uuid(account))throw fail('Select an account.');const m=(await db(`billing_members?account_id=eq.${account}&user_id=eq.${user.id}&revoked_at=is.null`))[0];requireRole(m,capability);return m;}
   async function subscription(account){return(await db(`billing_subscriptions?account_id=eq.${account}`))[0]||null;}
-  async function accountState(account,user){const m=await member(account,user,'usage').catch(async err=>{if(err.status!==403)throw err;return member(account,user,'interpret');});const a=(await db(`billing_accounts?id=eq.${account}`))[0];const s=await subscription(account);const plan=getPlan(active(s)?s.plan:a.kind==='consumer'?'free':'');const window=monthWindow(now());const usage=(await db(`billing_usage?account_id=eq.${account}&period_start=eq.${encodeURIComponent(window.start)}`))[0];return{account:a,role:m.role,subscription:s?{plan:s.plan,status:s.status,channel:s.channel,periodEnd:s.period_end,cancelAtEnd:s.cancel_at_end,verifiedAt:s.verified_at,active:active(s)}:null,plan:plan||null,usage:plan?{...quotaSummary((usage?.used_seconds||0)+(usage?.reserved_seconds||0),plan),resetsAt:window.end}:null};}
+  async function accountState(account,user){const m=await member(account,user,'usage').catch(async err=>{if(err.status!==403)throw err;return member(account,user,'interpret');});const a=(await db(`billing_accounts?id=eq.${account}`))[0];const s=await subscription(account);const plan=getPlan(active(s)?s.plan:a.kind==='consumer'?'free':'');const window=monthWindow(now());const usage=(await db(`billing_usage?account_id=eq.${account}&period_start=eq.${encodeURIComponent(window.start)}`))[0];return{account:a,role:m.role,canInterpret:['owner','admin','staff'].includes(m.role)&&Boolean(plan),speechEnabled:e.AVELLO_METERED_SPEECH_ENABLED==='1'&&Boolean(e.OPENAI_API_KEY),subscription:s?{plan:s.plan,status:s.status,channel:s.channel,periodEnd:s.period_end,cancelAtEnd:s.cancel_at_end,verifiedAt:s.verified_at,active:active(s)}:null,plan:plan||null,usage:plan?{...quotaSummary((usage?.used_seconds||0)+(usage?.reserved_seconds||0),plan),resetsAt:window.end}:null};}
   async function saveStripe(s,event){
     if(!uuid(s.metadata?.avello_account_id))throw fail('Unknown billing account.');
     const a=(await db(`billing_accounts?id=eq.${s.metadata.avello_account_id}`))[0];if(!a||a.kind!=='business')throw fail('Unknown business account.');
@@ -38,8 +38,8 @@ export function createBillingHandler({environment:e=process.env,fetcher=fetch,no
       const url=new URL(req.url,'http://localhost'),action=url.searchParams.get('action')||'catalog';
       if(!['GET','POST'].includes(req.method))throw fail('Method not allowed.',405);
       if(req.method==='GET'&&!['catalog','state','accounts'].includes(action))throw fail('Use POST for this action.',405);
-      if(action==='catalog')return send(200,{plans,passes,addons,launchStatus:'proposed',storeProducts:productBindings(e).filter(b=>b.approved===true&&getPlan(b.plan)?.audience==='consumer'&&b.environment===(e.AVELLO_BILLING_ENV||'sandbox')).map(b=>({product:b.product,channel:b.channel,interval:b.interval})),purchasesEnabled:e.AVELLO_BILLING_ENABLED==='1',seatModel:'Named staff accounts, including owners, admins and viewers. Visitors and tablets are not seats.'});
-      let raw='';if(action==='stripe-webhook'&&req[Symbol.asyncIterator]){for await(const chunk of req){raw+=chunk;if(Buffer.byteLength(raw)>65536)throw fail('Request too large.',413);}if(!raw)throw fail('Raw webhook body is unavailable.',503);}else if(req.body!==undefined)raw=typeof req.body==='string'?req.body:JSON.stringify(req.body);else if(req.method==='POST'){for await(const chunk of req){raw+=chunk;if(Buffer.byteLength(raw)>(action==='interpret'?3500000:65536))throw fail('Request too large.',413);}}if(Buffer.byteLength(raw)>65536)throw fail('Request too large.',413);
+      if(action==='catalog')return send(200,{plans,passes,addons,launchStatus:'proposed',storeProducts:productBindings(e).filter(b=>b.approved===true&&getPlan(b.plan)?.audience==='consumer'&&b.environment===(e.AVELLO_BILLING_ENV||'sandbox')).map(b=>({product:b.product,channel:b.channel,interval:b.interval})),authConfigured:Boolean(e.SUPABASE_URL&&e.SUPABASE_PUBLISHABLE_KEY),speechEnabled:e.AVELLO_METERED_SPEECH_ENABLED==='1'&&Boolean(e.OPENAI_API_KEY),purchasesEnabled:e.AVELLO_BILLING_ENABLED==='1',seatModel:'Named staff accounts, including owners, admins and viewers. Visitors and tablets are not seats.'});
+      let raw='';if(action==='stripe-webhook'&&req[Symbol.asyncIterator]){for await(const chunk of req){raw+=chunk;if(Buffer.byteLength(raw)>65536)throw fail('Request too large.',413);}if(!raw)throw fail('Raw webhook body is unavailable.',503);}else if(req.body!==undefined)raw=typeof req.body==='string'?req.body:JSON.stringify(req.body);else if(req.method==='POST'){for await(const chunk of req){raw+=chunk;if(Buffer.byteLength(raw)>(action==='interpret'?3500000:65536))throw fail('Request too large.',413);}}if(Buffer.byteLength(raw)>(action==='interpret'?3500000:65536))throw fail('Request too large.',413);
       if(action==='stripe-webhook'){
         const event=verifyStripeSignature(raw,req.headers['stripe-signature'],e.STRIPE_WEBHOOK_SECRET,now());
         let sid;if(event.type?.startsWith('customer.subscription.'))sid=event.data?.object?.id;
@@ -97,12 +97,16 @@ export function createBillingHandler({environment:e=process.env,fetcher=fetch,no
       if(action==='interpret'){
         const m=await member(account,user,'interpret');const a=(await db(`billing_accounts?id=eq.${account}`))[0];const subscriptionRow=await subscription(account);const plan=getPlan(active(subscriptionRow)?subscriptionRow.plan:a.kind==='consumer'?'free':'');
         if(!plan)throw fail('A verified subscription is required.',402);if(!e.OPENAI_API_KEY||e.AVELLO_METERED_SPEECH_ENABLED!=='1')throw fail('Metered speech is not enabled yet.',503);
-        if(!uuid(body.requestId)||!Array.isArray(body.pair)||body.pair.length!==2||body.pair[0]===body.pair[1]||!body.pair.every(c=>languageCodes.includes(c))||![...body.pair,'auto'].includes(body.source)||body.mime!=='audio/wav'||typeof body.audio!=='string'||!/^[A-Za-z0-9+/]*={0,2}$/.test(body.audio)||body.audio.length>3000000)throw fail('Choose languages and provide one short PCM WAV turn.');
-        const audio=Buffer.from(body.audio,'base64'),seconds=wavSeconds(audio),window=monthWindow(now());
+        if(!uuid(body.requestId)||!Array.isArray(body.pair)||body.pair.length!==2||body.pair[0]===body.pair[1]||!body.pair.every(c=>languageCodes.includes(c))||![...body.pair,'auto'].includes(body.source))throw fail('Choose two supported languages.');
+        const hasText=typeof body.text==='string'&&body.text.trim().length>0&&[...body.text.trim()].length<=300;
+        const hasAudio=typeof body.audio==='string'&&body.audio.length>0&&body.audio.length<=3000000&&/^[A-Za-z0-9+/]*={0,2}$/.test(body.audio);
+        if(body.audio!==undefined?(!hasAudio||body.text!==undefined):!hasText)throw fail('Record a short message or type up to 300 characters.');
+        const normalized=hasAudio?await normalizeAudio(Buffer.from(body.audio,'base64'),body.mime):null;
+        const seconds=normalized?.seconds||Math.max(1,Math.ceil([...body.text.trim()].length/15)),window=monthWindow(now());
         const reserved=await rpc('billing_reserve_usage',{account,request:body.requestId,window_start:window.start,seconds,quota:plan.minutes*60});if(!reserved)throw fail('This turn has already been submitted. It will not be charged again.',409);
         try{
-          const provider=new OpenAIProvider({key:e.OPENAI_API_KEY,models:{stt:e.SPEECH_RECOGNITION_MODEL||'gpt-4o-mini-transcribe',translation:e.TRANSLATION_MODEL||'gpt-4.1-mini',tts:e.TEXT_TO_SPEECH_MODEL||'gpt-4o-mini-tts'}});
-          const result=await interpret({...body,audio,id:body.requestId,mode:'Conversation'},{context:[],version:0},{recognition:provider,translation:provider,speech:provider},AbortSignal.timeout(55000));
+          const provider=providerFactory({key:e.OPENAI_API_KEY,models:{stt:e.SPEECH_RECOGNITION_MODEL||'gpt-4o-mini-transcribe',translation:e.TRANSLATION_MODEL||'gpt-4.1-mini',tts:e.TEXT_TO_SPEECH_MODEL||'gpt-4o-mini-tts'}});
+          const result=await interpret({...body,...(normalized?{audio:normalized.audio.toString('base64'),mime:'audio/wav'}:{}),id:body.requestId,mode:a.kind==='business'?(scenarios[a.industry]?.label||'Business'):['Everyday','Travel','Restaurant','Hotel','Business','Customer service','Church & ministry','School & family','Workplace','Emergency'].includes(body.mode)?body.mode:'Everyday'},{context:[],version:0},{recognition:provider,translation:provider,speech:provider},AbortSignal.timeout(55000));
           await rpc('billing_settle_usage',{account,request:body.requestId,consumed:seconds,provider_duration:result.usage.recognitionSeconds,succeeded:true});return send(200,{...result,billing:await accountState(account,user)});
         }catch(error){await rpc('billing_settle_usage',{account,request:body.requestId,consumed:0,provider_duration:null,succeeded:false});throw error;}
       }

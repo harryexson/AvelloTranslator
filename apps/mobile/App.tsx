@@ -1,3 +1,4 @@
+import {BillingAccess,getSelectedAccess,submitAccountTurn} from './billingClient';
 import React, { useState, useEffect, useRef, useEffectEvent } from "react";
 import {
   View,
@@ -78,6 +79,7 @@ function AppContent() {
   const localPreview=Platform.OS==="web" && __DEV__;
   const [base, setBase] = useState(localPreview?"http://127.0.0.1:8787":process.env.EXPO_PUBLIC_API_BASE_URL || "");
   const localDeviceTest = Platform.OS !== "web" && __DEV__ && (() => { try { return isPrivateTestAddress(new URL(base).hostname); } catch { return false; } })();
+  const [billingAccess,setBillingAccess]=useState<BillingAccess|null>(null);
   const [access, setAccess] = useState("");
   const [token, setToken] = useState("");
   const [connected, setConnected] = useState(false);
@@ -166,12 +168,15 @@ function AppContent() {
     setStatus("Paused");
     await cleanFiles();
   }
-  const onAppState=useEffectEvent((state:string)=>{if(state==="background"||(state==="inactive"&&recorder.isRecording))void pause();});
+  const onAppState=useEffectEvent((state:string)=>{if(state==="background"||(state==="inactive"&&recorder.isRecording)){void pause();if(billingAccess?.account.kind==='business'){setTurns([]);setText('');setEditing(null);}}});
   useEffect(() => {
     const sub = AppState.addEventListener("change", state=>onAppState(state));
     return () => sub.remove();
   }, []);
+  const clearIdleVisitor=useEffectEvent(()=>{void pause().then(()=>{setTurns([]);setText('');setEditing(null);setStatus('Visitor conversation cleared after inactivity');});});
+  useEffect(()=>{if(billingAccess?.account.kind!=='business'||screen!=='conversation')return;const timer=setTimeout(()=>clearIdleVisitor(),300000);return()=>clearTimeout(timer);},[billingAccess?.account.kind,screen,turns.length]);
   async function ensureConnection(){
+    if(billingAccess){if(!await vault.get("billing-session")||await vault.get("billing-selected-account")!==billingAccess.account.id){setBillingAccess(null);setTurns([]);throw Error("Sign in and select your account again.");}return;}
     if(localPreview && !connected){
       setStatus("Connecting…");
       try{const session=await request("http://127.0.0.1:8787","/local-session",{});setBase("http://127.0.0.1:8787");setToken(session.token);setConnected(true);setStatus("Ready when you are");return;}
@@ -282,7 +287,7 @@ function AppContent() {
     setStatus("Interpreting…");
     const timeout = setTimeout(() => controller.current?.abort(), 120000);
     try {
-      if (editing)
+      if (editing && !billingAccess)
         await request(
           base,
           "/context",
@@ -291,7 +296,7 @@ function AppContent() {
           controller.current.signal,
           "DELETE",
         );
-      const result: Turn = await request(
+      const result: Turn & {billing?:BillingAccess} = billingAccess ? await submitAccountTurn(billingAccess,{...payload,pair,mode},controller.current.signal) : await request(
         base,
         "/turn",
         {
@@ -309,6 +314,7 @@ function AppContent() {
           ? old.map((t) => (t.id === editing ? result : t))
           : [...old, result],
       );
+      if(result.billing){setBillingAccess(result.billing);if(result.billing.usage?.warning)setError(`${result.billing.usage.warning}% of this month’s allowance used. ${Math.floor(result.billing.usage.remainingSeconds/60)} minutes remain.`);}
       setEditing(null);
       setText("");
       setSheet(null);
@@ -375,7 +381,7 @@ function AppContent() {
       lastVoice.current = now;
     }
     if (
-      (now - started.current > 30000 && (!autoRef.current || spoken.current)) ||
+      (now - started.current > (billingAccess ? 19000 : 30000) && (!autoRef.current || spoken.current)) ||
       (autoRef.current && spoken.current && now - lastVoice.current > 450) ||
       (autoRef.current && spoken.current && now - speechStarted.current > 12000)
     )
@@ -395,6 +401,9 @@ function AppContent() {
   });
   useEffect(()=>{const sub=player.addListener("playbackStatusUpdate",state=>onPlaybackTick(state.didJustFinish));return()=>sub.remove();},[player]);
   async function enter() {
+    if (!billingAccess && !__DEV__) {
+      const selected=await getSelectedAccess();if(!selected?.canInterpret||!selected.speechEnabled){setError("Sign in and select an enabled personal or business account before starting.");setScreen("subscription");return;}setBillingAccess(selected);
+    }
     if (pair[0] === pair[1]) {
       setError("Choose two different languages.");
       return;
@@ -406,7 +415,7 @@ function AppContent() {
     setStatus("Ready when you are");
     setTypedSource(pair[0]);
     setScreen("conversation");
-    if (token)
+    if (token && !billingAccess)
       await request(
         base,
         "/context",
@@ -418,6 +427,7 @@ function AppContent() {
   }
   async function save() {
     if (!turns.length) return;
+    if(billingAccess?.account.kind==='business'){setError("Business visitor conversations stay on this screen and are cleared for the next visitor.");return;}
     const item = {
       id: String(Date.now()),
       date: new Date().toLocaleString(),
@@ -456,8 +466,8 @@ function AppContent() {
   return (
     <SafeAreaView style={s.safe}>
       <View style={s.app}>
-        {screen === 'subscription' ? <SubscriptionAccount onBack={() => setScreen('home')} /> : null}
-        {screen === 'business' ? <SubscriptionAccount business onBack={() => setScreen('home')} /> : null}
+        {screen === 'subscription' ? <SubscriptionAccount onBack={() => setScreen('home')} onDisconnect={()=>{void pause().then(()=>{setBillingAccess(null);setTurns([]);setText('');});}} onUse={a=>{void pause().then(()=>{setTurns([]);setBillingAccess(a);setMode('Everyday');setScreen('setup');});}} /> : null}
+        {screen === 'business' ? <SubscriptionAccount business onBack={() => setScreen('home')} onDisconnect={()=>{void pause().then(()=>{setBillingAccess(null);setTurns([]);setText('');});}} onUse={a=>{void pause().then(()=>{setTurns([]);setBillingAccess(a);setMode('Business');setScreen('setup');});}} /> : null}
         {screen === "onboarding" ? (
           <LinearGradient
             colors={["#EEE9FF", "#FFFFFF", "#FFF0E6"]}
@@ -531,6 +541,7 @@ function AppContent() {
               />
             </View>
             <Text style={s.eyebrow}>YOUR AI INTERPRETER</Text>
+            {billingAccess?<Text style={s.notice}>Using {billingAccess.account.name} · {billingAccess.account.kind==='business'?'Business shared device':'Personal account'}</Text>:null}
             <Text style={s.hero}>{"Strangers, until\nyou say hello."}</Text>
             <Text style={s.body}>Talk to anyone. Be understood.</Text>
             <Image resizeMode="contain" source={require('../../assets/avello-shared-journey.jpg')} style={s.homePhoto} accessibilityLabel="Two women sharing a friendly café conversation with one phone" />
@@ -631,6 +642,7 @@ function AppContent() {
         {screen === "conversation" ? (
           <View style={s.conversation}>
             {header("Face to face")}
+            {billingAccess?.account.kind==='business'?<Button quiet title="New visitor · clear conversation" onPress={()=>void pause().then(()=>{setTurns([]);setText('');setEditing(null);setStatus('Ready for a new visitor');})}/>:null}
             <View
               style={[
                 s.speaker,
@@ -776,6 +788,8 @@ function AppContent() {
             {header("Settings", settingsReturn)}
             <Text style={s.hero}>Make it yours.</Text>
             <Button quiet title="Business account & subscription" onPress={() => setScreen('business')} />
+            <Button quiet title="Personal account & subscription" onPress={() => setScreen('subscription')} />
+            {__DEV__ ? <>
             <Text style={s.title}>Test connection</Text>
             <Text style={s.body}>
               {localDeviceTest ? "The local Expo Go service connects automatically on your private Wi-Fi. Your OpenAI key stays on the server." : "Enter your Avello backend address and tester access code. Your OpenAI key stays on the server."}
@@ -804,6 +818,7 @@ function AppContent() {
               disabled={working || !base || (!localDeviceTest && !access)}
               onPress={() => {if(localDeviceTest)void provisionDeviceSession().catch(e=>setError((e as Error).message));else void connect();}}
             />
+            </> : null}
             <View style={s.setting}>
               <Text style={s.body}>Face their side toward them</Text>
               <Switch value={flip} onValueChange={setFlip} />
@@ -1044,9 +1059,9 @@ function AppContent() {
                           title="Delete"
                           onPress={() => {
                             setTurns((old) => old.filter((x) => x.id !== t.id));
-                            void request(
-                              base,
-                              "/context",
+                            if (!billingAccess) void request(
+                        base,
+                        "/context",
                               undefined,
                               token,
                               undefined,
@@ -1072,6 +1087,7 @@ function AppContent() {
               </View>
               <TextInput
                 accessibilityLabel="Your message"
+                maxLength={billingAccess ? 300 : undefined}
                 multiline
                 value={text}
                 onChangeText={setText}
@@ -1088,7 +1104,7 @@ function AppContent() {
                   <Button
                     quiet
                     title="Save transcript on this phone"
-                    disabled={!turns.length}
+                    disabled={!turns.length || billingAccess?.account.kind==='business'}
                     onPress={() =>
                       void save().catch((e) => setError(e.message))
                     }
@@ -1109,7 +1125,7 @@ function AppContent() {
                     title="Clear conversation"
                     onPress={() => {
                       setTurns([]);
-                      void request(
+                      if (!billingAccess) void request(
                         base,
                         "/context",
                         undefined,

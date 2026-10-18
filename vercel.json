@@ -8,7 +8,8 @@
       "maxDuration": 60
     },
     "api/billing.mjs": {
-      "maxDuration": 60
+      "maxDuration": 120,
+      "includeFiles": "node_modules/ffmpeg-static/ffmpeg"
     }
   }
 }

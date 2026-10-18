@@ -3,6 +3,7 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 let config, state, mode = 'sign-in', pending = false, starting = false, recording = null, audio = null, audioUrl = null, turns = [], recordingTimer, requestController, epoch = 0;
 let generation = 0;
+let businessAccounts=[];let selectedAccount='';let idleTimer;
 let recoveryToken = null;
 const outputAudio = { staff: null, visitor: null };
 const names = new Intl.DisplayNames(['en'], { type: 'language' });
@@ -26,7 +27,7 @@ function setMode(next) {
 }
 function stopAudio() { if (audio) { audio.pause(); audio = null; } if (audioUrl) { URL.revokeObjectURL(audioUrl); audioUrl = null; } }
 function clearVisitor() {
-  epoch++; requestController?.abort(); if (recording) { recording.cancelled = true; recording.recorder.stop(); recording.stream.getTracks().forEach(t=>t.stop()); recording=null; } clearTimeout(recordingTimer); pending=false; starting=false; stopAudio(); turns=[]; outputAudio.staff=null; outputAudio.visitor=null;
+  clearTimeout(idleTimer);epoch++; requestController?.abort(); if (recording) { recording.cancelled = true; recording.recorder.stop(); recording.stream.getTracks().forEach(t=>t.stop()); recording=null; } clearTimeout(recordingTimer); pending=false; starting=false; stopAudio(); turns=[]; outputAudio.staff=null; outputAudio.visitor=null;
   $('#staff-translation').textContent='Ready to welcome someone.'; $('#visitor-translation').textContent='Listos para conversar.';
   $('#staff-original').textContent='Their translated words will appear here.'; $('#visitor-original').textContent='Your translated words will appear here.';
   $('#desk-status').textContent='Ready for a new visitor.'; $('#download-desk-transcript').disabled=true; $('#typed-phrase').value='';
@@ -34,24 +35,32 @@ function clearVisitor() {
 }
 function updateMicButtons() { const invalid=$('#staff-language').value===$('#visitor-language').value; $$('[data-record]').forEach(b=>{const active=recording?.side===b.dataset.record;b.textContent=active?'Finish speaking':'Tap to speak';b.setAttribute('aria-pressed',active);b.disabled=pending||starting||invalid||Boolean(recording&&!active);}); $('#desk-text-form button').disabled=pending||starting||invalid||Boolean(recording); }
 function updateLanguages() { clearVisitor(); $('#staff-label').textContent=label($('#staff-language').value);$('#visitor-label').textContent=label($('#visitor-language').value);message($('#staff-language').value===$('#visitor-language').value?'Choose two different languages.':''); }
+async function billingApi(action,body,retry=true){
+  const response=await fetch('/api/billing?'+new URLSearchParams({action}),{method:body===undefined?'GET':'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)}),...(action==='interpret'?{signal:requestController.signal}:{})});
+  if(response.status===401&&retry){await api('refresh',{});return billingApi(action,body,false);}const result=await response.json();if(!response.ok)throw Object.assign(Error(result.error||'Please retry.'),{status:response.status});return result;
+}
 async function renderState() {
   const ticket=++generation;
-  const next=await api('state'); if(ticket!==generation)return;
-  state=next; $('#account-view').hidden=true;$('#workspace-view').hidden=false;$('#sign-out').hidden=false;$('#workspace-title').textContent=state.workspace?.name || 'Create your workspace.';$('#workspace-email').textContent=state.user.email;$('#billing-email').textContent=state.user.email;
-  $('#workspace-form').hidden=Boolean(state.workspace);$('#subscription-view').hidden=!state.workspace||state.subscription.active;$('#frontdesk-view').hidden=!state.workspace||!state.subscription.active;
+  const identity=await api('identity');const result=await billingApi('accounts');if(ticket!==generation)return;
+  businessAccounts=result.accounts.filter(a=>a.account.kind==='business');const previous=selectedAccount;selectedAccount=businessAccounts.some(a=>a.account.id===selectedAccount)?selectedAccount:businessAccounts[0]?.account.id||'';
+  if(previous!==selectedAccount)clearVisitor();const chosen=businessAccounts.find(a=>a.account.id===selectedAccount);
+  $('#business-account-selector').replaceChildren(...businessAccounts.map(a=>new Option(a.account.name+' · '+a.role,a.account.id)));$('#business-account-selector').disabled=businessAccounts.length===0;
+  state={user:identity.user,workspace:chosen?.account||null,subscription:{active:Boolean(chosen?.canInterpret&&chosen?.subscription?.active&&chosen?.speechEnabled),configured:true},access:chosen};
+  $('#account-view').hidden=true;$('#workspace-view').hidden=false;$('#sign-out').hidden=false;$('#workspace-title').textContent=chosen?.account.name||'Create your organization.';$('#workspace-email').textContent=identity.user.email;$('#billing-email').textContent=identity.user.email;
+  $('#workspace-form').hidden=Boolean(chosen);$('#subscription-view').hidden=!chosen||state.subscription.active;$('#frontdesk-view').hidden=!state.subscription.active;
   if(!state.subscription.active)clearVisitor();
-  if(!state.subscription.configured)message('Subscription verification is being connected. Your account is ready; paid access will open when setup is complete.');
-  else message('');
+  message(chosen?.role==='viewer'?'Your viewer role can see usage; ask an administrator for interpreter access.':chosen?.subscription?.active&&!chosen.speechEnabled?'Your subscription is verified, but the speech service has not been enabled by the administrator.':'');
 }
+$('#business-account-selector').onchange=()=>{selectedAccount=$('#business-account-selector').value;clearVisitor();void renderState().catch(error=>message(error.message));};
 $('#sign-in-tab').onclick=()=>setMode('sign-in');$('#sign-up-tab').onclick=()=>setMode('sign-up');
 $('#account-form').addEventListener('submit',async event=>{
   event.preventDefault(); const button=$('#account-submit');button.disabled=true;message('','#account-message');
   try { const result=await api(mode,{email:$('#email').value.trim(),password:$('#password').value,company:$('#company').value.trim(),useCase:$('#account-use-case').value});$('#password').value='';if(result.confirmationRequired){setMode('sign-in');message(result.message,'#account-message');}else await renderState(); }
   catch(error){message(error.message,'#account-message');}finally{button.disabled=!config?.configured;}
 });
-$('#workspace-form').addEventListener('submit',async event=>{event.preventDefault();const b=event.submitter;b.disabled=true;try{await api('create-workspace',{company:$('#workspace-name').value.trim(),useCase:$('#workspace-use-case').value});await renderState();}catch(error){message(error.message);}finally{b.disabled=false;}});
+$('#workspace-form').addEventListener('submit',async event=>{event.preventDefault();const b=event.submitter;b.disabled=true;try{await billingApi('create-account',{kind:'business',name:$('#workspace-name').value.trim(),industry:$('#workspace-use-case').value,country:$('#workspace-country').value.trim().toUpperCase()});await renderState();}catch(error){message(error.message);}finally{b.disabled=false;}});
 $('#sign-out').onclick=async()=>{try{clearVisitor();await api('sign-out',{});generation++;state=null;$('#workspace-view').hidden=true;$('#account-view').hidden=false;$('#sign-out').hidden=true;message('','#account-message');}catch(error){message(error.message);}};
-async function refresh() { const buttons=[$('#refresh-subscription'),$('#check-purchase')];buttons.forEach(b=>b.disabled=true);try{await renderState();if(!state.subscription.active)message('No active business subscription was found. Check your organization in the web billing portal.');}catch(error){message(error.message);}finally{buttons.forEach(b=>b.disabled=false);} }
+async function refresh() { const buttons=[$('#refresh-subscription'),$('#check-purchase')];buttons.forEach(b=>b.disabled=true);try{await renderState();if(!state.subscription.active&&!state.access?.subscription?.active)message('No active business subscription was found. Check your organization in the web billing portal.');}catch(error){message(error.message);}finally{buttons.forEach(b=>b.disabled=false);} }
 $('#refresh-subscription').onclick=refresh;$('#check-purchase').onclick=refresh;
 $('#new-visitor').onclick=clearVisitor;
 $('#staff-language').onchange=updateLanguages;$('#visitor-language').onchange=updateLanguages;
@@ -59,11 +68,11 @@ $('#swap-desk-languages').onclick=()=>{const v=$('#staff-language').value;$('#st
 $('#flip-desk').onclick=()=>{const on=$('.desk-conversation').classList.toggle('face-to-face');$('#flip-desk').setAttribute('aria-pressed',on);};
 async function play(base64) {stopAudio();const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));audioUrl=URL.createObjectURL(new Blob([bytes],{type:'audio/mpeg'}));audio=new Audio(audioUrl);try{await audio.play();}catch{$('#desk-status').textContent='Translation ready. Tap Hear again to play the audio.';}}
 async function translate(side, input) {
-  if(pending)return;const ticket=epoch;pending=true;stopAudio();requestController=new AbortController();updateMicButtons();message('');$('#desk-status').textContent='Translating…';
+  if(pending||!state?.subscription.active)return;clearTimeout(idleTimer);const ticket=epoch;pending=true;stopAudio();requestController=new AbortController();updateMicButtons();message('');$('#desk-status').textContent='Translating…';
   const pair=[$('#staff-language').value,$('#visitor-language').value];
-  try {const result=await api('interpret',{...input,pair,source:pair[side==='staff'?0:1]});if(ticket!==epoch)return;const target=side==='staff'?'visitor':'staff';$(`#${target}-translation`).textContent=result.translation;$(`#${target}-translation`).lang=result.target;$(`#${target}-original`).textContent=result.original;$(`#${target}-original`).lang=result.source;outputAudio[target]=result.audio;$(`[data-replay="${target}"]`).disabled=!result.audio;turns.push(result);$('#download-desk-transcript').disabled=false;$('#desk-status').textContent=result.audioError||'Translation ready. Your turn to reply.';if(result.audio)await play(result.audio);}
+  try {const result=await billingApi('interpret',{...input,account:selectedAccount,requestId:crypto.randomUUID(),pair,source:pair[side==='staff'?0:1]});if(ticket!==epoch)return;const target=side==='staff'?'visitor':'staff';$(`#${target}-translation`).textContent=result.translation;$(`#${target}-translation`).lang=result.target;$(`#${target}-original`).textContent=result.original;$(`#${target}-original`).lang=result.source;outputAudio[target]=result.audio;$(`[data-replay="${target}"]`).disabled=!result.audio;turns.push(result);$('#download-desk-transcript').disabled=false;$('#desk-status').textContent=result.audioError||'Translation ready. Your turn to reply.';if(result.audio)await play(result.audio);}
   catch(error){if(ticket===epoch&&error.name!=='AbortError'){message(error.message);$('#desk-status').textContent='Please try again.';if([401,402].includes(error.status)){$('#frontdesk-view').hidden=true;if(error.status===402)$('#subscription-view').hidden=false;else{$('#account-view').hidden=false;$('#workspace-view').hidden=true;}}}}
-  finally{if(ticket===epoch){pending=false;updateMicButtons();}}
+  finally{if(ticket===epoch){pending=false;updateMicButtons();idleTimer=setTimeout(()=>{clearVisitor();message('Previous visitor conversation cleared after five minutes of inactivity.');},300000);}}
 }
 $$('[data-record]').forEach(button=>button.onclick=async()=>{
   const side=button.dataset.record;if(recording){recording.recorder.stop();return;}if(pending||starting)return;
@@ -89,8 +98,8 @@ async function init(){
   for(const select of [$('#staff-language'),$('#visitor-language')]){for(const code of [...languageCodes].sort((a,b)=>label(a).localeCompare(label(b))))select.add(new Option(label(code),code));}
   $('#staff-language').value='en';$('#visitor-language').value='es';if(query.get('action')==='signup')setMode('sign-up');
   try{config=await api('config');$('#configuration-note').textContent=config.configured?'Sign in securely to your organization.':'Business accounts are being connected. You can explore the business section while setup is completed.';$('#account-submit').disabled=!config.configured;
-    for(const [store,id]of [['apple','#apple-store'],['google','#google-store']]){const url=config.storeLinks[store];if(url&&/^https:\/\/(apps\.apple\.com|play\.google\.com)\//.test(url)){$(id).href=url;$(id).hidden=false;}}
-    $('#store-note').textContent=Object.values(config.storeLinks).some(Boolean)?'Choose the store for your phone.':'Store subscriptions will be available after the Avello mobile release is configured.';
+    $('#apple-store').hidden=true;$('#google-store').hidden=true;
+    $('#store-note').textContent='Business billing is managed by the organization owner on this website.';
     if(config.configured&&!recoveryToken){try{await renderState();}catch(error){if(error.status!==401)message(error.message,'#account-message');}}
   }catch{ $('#configuration-note').textContent='Business sign-in is temporarily unavailable. Please try again later.'; }
 }

@@ -42,7 +42,7 @@ export function createBusinessHandler({ fetcher = fetch, environment = env, prov
     const clearSession = () => res.setHeader('Set-Cookie', cookieNames.map(n => `${n}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure ? '; Secure' : ''}`));
     try {
       if (!['GET','POST'].includes(req.method)) throw fail('Method not allowed.', 405);
-      if (req.method === 'GET' && !['config','state'].includes(action)) throw fail('Use POST for this action.', 405);
+      if (req.method === 'GET' && !['config','state','identity'].includes(action)) throw fail('Use POST for this action.', 405);
       if (req.headers.origin && req.headers.origin !== origin && req.headers.origin !== e.AVELLO_BUSINESS_ORIGIN) throw fail('Request origin is not allowed.', 403);
       if (req.method === 'POST' && !String(req.headers['content-type']).startsWith('application/json')) throw fail('Send a JSON request.', 415);
       if (action === 'config') return send(200, { configured: authReady(), billingConfigured: Boolean(e.REVENUECAT_SECRET_API_KEY), speechConfigured: Boolean(e.OPENAI_API_KEY && e.SUPABASE_SERVICE_ROLE_KEY), storeLinks: { apple: e.AVELLO_APP_STORE_URL || null, google: e.AVELLO_GOOGLE_PLAY_URL || null }, languageCodes, scenarios });
@@ -71,8 +71,11 @@ export function createBusinessHandler({ fetcher = fetch, environment = env, prov
         return send(200, { confirmationRequired: true, message: 'Check your email to confirm your account, then return here to sign in.' });
       }
       if (action === 'refresh') {
-        if (typeof body.refreshToken !== 'string' || body.refreshToken.length > 4096) throw fail('Sign in again.', 401);
-        const session = await supabase('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: body.refreshToken } });
+        const webRefresh = (req.headers.cookie || '').split(';').map(x=>x.trim()).find(x=>x.startsWith('avello_biz_refresh='));
+        const refreshToken = body.refreshToken || (webRefresh ? decodeURIComponent(webRefresh.slice('avello_biz_refresh='.length)) : '');
+        if (typeof refreshToken !== 'string' || !refreshToken || refreshToken.length > 4096) throw fail('Sign in again.', 401);
+        const session = await supabase('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: refreshToken } });
+        if (!body.refreshToken) { setSession(session); return send(200, { signedIn: true }); }
         return send(200, { session });
       }
       const cookies = Object.fromEntries((req.headers.cookie || '').split(';').filter(x => x.includes('=')).map(x => { const i = x.indexOf('='); return [x.slice(0,i).trim(), decodeURIComponent(x.slice(i+1))]; }));
@@ -92,6 +95,7 @@ export function createBusinessHandler({ fetcher = fetch, environment = env, prov
         await supabase('/auth/v1/user', { token, method: 'PUT', body: { password: body.password } });
         clearSession(); return send(200, { message: 'Password updated. Sign in with your new password.' });
       }
+      if (action === 'identity') return send(200, { user: { id: user.id, email: user.email } });
       let rows = await supabase(`/rest/v1/business_workspaces?owner_id=eq.${encodeURIComponent(user.id)}&select=id,name,use_case`, { token });
       let workspace = rows[0] || null;
       if (action === 'create-workspace') {
