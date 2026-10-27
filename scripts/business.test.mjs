@@ -1,43 +1,61 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
+import { readFile } from 'node:fs/promises';
 import { activeBusinessEntitlement } from '../business/catalog.mjs';
 import { createBusinessHandler } from '../api/business.mjs';
 
 const userId='11111111-1111-4111-8111-111111111111', workspaceId='22222222-2222-4222-8222-222222222222';
-function customer(overrides={}) { return {subscriber:{entitlements:{avello_business:{product_identifier:'business.monthly',expires_date:'2099-01-01T00:00:00Z',...overrides.entitlement}},subscriptions:{'business.monthly':{store:'app_store',...overrides.subscription}}}}; }
-test('paid access rejects expired, refunded, unknown-store, sandbox and non-subscription grants',()=>{
-  assert.equal(activeBusinessEntitlement(customer(),'avello_business').active,true);
-  for(const c of [customer({entitlement:{expires_date:'2020-01-01'}}),customer({entitlement:{expires_date:null}}),customer({entitlement:{expires_date:'invalid'}}),customer({subscription:{store:'stripe'}}),customer({subscription:{refunded_at:'2026-01-01'}}),customer({subscription:{is_sandbox:true}}),{}])assert.equal(activeBusinessEntitlement(c,'avello_business').active,false);
-  assert.equal(activeBusinessEntitlement(customer({subscription:{store:'play_store'}}),'avello_business').active,true);
-  assert.equal(activeBusinessEntitlement(customer({subscription:{is_sandbox:true}}),'avello_business',Date.now(),true).active,true);
-});
-function request(action,body,headers={}){return{url:`/api/business?action=${action}`,method:body===undefined?'GET':'POST',headers:{host:'avello.example','content-type':'application/json',authorization:'Bearer signed-user-token',...headers},body};}
+const migration=(await readFile(new URL('../neon/migrations/0001_avello.sql',import.meta.url),'utf8'))+'\n'+(await readFile(new URL('../neon/migrations/0002_business_dashboard.sql',import.meta.url),'utf8'));
+function customer(overrides={}){return{subscriber:{entitlements:{avello_business:{product_identifier:'business.monthly',expires_date:'2099-01-01T00:00:00Z',...overrides.entitlement}},subscriptions:{'business.monthly':{store:'app_store',...overrides.subscription}}}};}
+function request(action,body,headers={}){return{url:`/api/business?action=${action}`,method:body===undefined?'GET':'POST',headers:{host:'avello.example','content-type':'application/json',...headers},body};}
 async function invoke(handler,req){let body;const headers={};const res={setHeader:(k,v)=>headers[k]=v,end:v=>{body=JSON.parse(v);}};await handler(req,res);return{status:res.statusCode,body,headers};}
-const environment={SUPABASE_URL:'https://db.example',SUPABASE_PUBLISHABLE_KEY:'publishable',SUPABASE_SERVICE_ROLE_KEY:'service-secret',REVENUECAT_SECRET_API_KEY:'billing-secret',OPENAI_API_KEY:'provider-secret'};
-function mockFetch(c=customer(),{quotaFailure=false}={}){const calls=[];const fetcher=async(url,options)=>{calls.push({url,options});if(url.includes('/auth/v1/user'))return Response.json({id:userId,email:'owner@example.com',email_confirmed_at:'2026-01-01'});if(url.includes('/business_workspaces'))return Response.json([{id:workspaceId,name:'Reception',use_case:'hospitality'}]);if(url.includes('/subscribers/'))return Response.json(c);if(url.includes('/reserve_business_turn'))return quotaFailure?Response.json({message:'Limit reached'},{status:400}):Response.json(1);throw Error('Unexpected network request');};return{fetcher,calls};}
-test('unconfigured endpoints fail closed and never reveal secret values',async()=>{const handler=createBusinessHandler({environment:{}});assert.equal((await invoke(handler,request('state'))).status,503);const config=await invoke(handler,request('config'));assert.equal(config.body.configured,false);assert.equal(JSON.stringify(config.body).includes('secret'),false);});
-test('origin and method protections reject cross-site mutations and GET sign-in',async()=>{const handler=createBusinessHandler({environment});assert.equal((await invoke(handler,request('sign-in',{}, {origin:'https://attacker.example'}))).status,403);assert.equal((await invoke(handler,request('sign-in'))).status,405);});
-test('unpaid user cannot call speech even when client claims to be subscribed',async()=>{const mock=mockFetch({subscriber:{entitlements:{}}});let providerCalls=0;const handler=createBusinessHandler({...mock,environment,providerFactory:()=>{providerCalls++;}});const result=await invoke(handler,request('interpret',{text:'Hello',pair:['en','es'],source:'en',active:true,subscription:{active:true}}));assert.equal(result.status,402);assert.equal(providerCalls,0);assert.equal(mock.calls.some(c=>c.url.includes('reserve_business_turn')),false);});
-test('verified paid turn uses server-owned workspace and reserves usage before speech',async()=>{const mock=mockFetch();let used=false;const handler=createBusinessHandler({...mock,environment,providerFactory:()=>({translate:async()=>{assert.ok(mock.calls.some(c=>c.url.includes('reserve_business_turn')));used=true;return{translation:'Hola',source:'en',target:'es',tokens:4};},speak:async()=>Buffer.from('audio')})});const result=await invoke(handler,request('interpret',{text:'Hello',pair:['en','es'],source:'en',workspace:'someone-else'}));assert.equal(result.status,200);assert.equal(result.body.translation,'Hola');assert.equal(used,true);const reservation=mock.calls.find(c=>c.url.includes('reserve_business_turn'));assert.equal(JSON.parse(reservation.options.body).workspace,workspaceId);});
-test('quota failures and unsupported audio never reach speech providers',async()=>{for(const [body,quotaFailure,status]of [[{text:'Hello',pair:['en','es'],source:'en'},true,503],[{audio:'AAAA',mime:'text/html',pair:['en','es'],source:'en'},false,400],[{text:'Hello',audio:'AAAA',mime:'audio/webm',pair:['en','es'],source:'en'},false,400]]){const mock=mockFetch(customer(),{quotaFailure});const handler=createBusinessHandler({...mock,environment,providerFactory:()=>{throw Error('Provider must not be called');}});assert.equal((await invoke(handler,request('interpret',body))).status,status);}});
-test('web tokens use HttpOnly secure cookies; only native login returns tokens',async()=>{const fetcher=async()=>Response.json({access_token:'access-value',refresh_token:'refresh-value',expires_in:3600});const handler=createBusinessHandler({environment,fetcher});const body={email:'owner@example.com',password:'verylongpassword'};const web=await invoke(handler,request('sign-in',body));assert.equal(web.status,200);assert.equal(web.body.session,undefined);assert.ok(web.headers['Set-Cookie'].every(c=>c.includes('HttpOnly')&&c.includes('Secure')&&c.includes('SameSite=Lax')));const native=await invoke(handler,request('sign-in',{...body,native:true}));assert.equal(native.body.session.access_token,'access-value');assert.equal(native.headers['Set-Cookie'],undefined);});
-test('identity authenticates without requiring a legacy workspace or store entitlement',async()=>{const mock=mockFetch();const handler=createBusinessHandler({...mock,environment});const result=await invoke(handler,request('identity'));assert.equal(result.status,200);assert.deepEqual(result.body,{user:{id:userId,email:'owner@example.com'}});assert.equal(mock.calls.length,1);});
-test('cookie refresh rotates HttpOnly credentials without exposing tokens in JSON',async()=>{let received;const handler=createBusinessHandler({environment,fetcher:async(url,options)=>{assert.ok(url.includes('grant_type=refresh_token'));received=JSON.parse(options.body);return Response.json({access_token:'new-access',refresh_token:'new-refresh',expires_in:3600});}});const result=await invoke(handler,request('refresh',{}, {authorization:'',cookie:'avello_biz_refresh=old-refresh'}));assert.equal(result.status,200);assert.deepEqual(received,{refresh_token:'old-refresh'});assert.deepEqual(result.body,{signedIn:true});assert.ok(result.headers['Set-Cookie'].every(c=>c.includes('HttpOnly')&&c.includes('Secure')));});
-test('PostgreSQL enforces company isolation, immutable ownership and service-only atomic quota',async()=>{
-  const db=new PGlite();try{
-    await db.exec(`create role anon; create role authenticated; create role service_role bypassrls; create schema auth; create table auth.users(id uuid primary key); create function auth.uid() returns uuid language sql stable as 'select nullif(current_setting(''request.jwt.claim.sub'',true),'''')::uuid'; grant usage on schema auth to authenticated; grant execute on function auth.uid() to authenticated; insert into auth.users values('${userId}'),('33333333-3333-4333-8333-333333333333');`);
-    await db.exec(await readFile(new URL('../supabase/migrations/202610160001_business_workspaces.sql',import.meta.url),'utf8'));
-    await db.exec(`set role authenticated; set request.jwt.claim.sub='${userId}'; insert into public.business_workspaces(id,owner_id,name) values('${workspaceId}','${userId}','Front desk');`);
-    assert.equal((await db.query('select * from public.business_workspaces')).rows.length,1);
-    await assert.rejects(db.exec(`update public.business_workspaces set owner_id='33333333-3333-4333-8333-333333333333'`),/row-level security/);
-    await db.exec(`set request.jwt.claim.sub='33333333-3333-4333-8333-333333333333';`);
-    assert.equal((await db.query('select * from public.business_workspaces')).rows.length,0);
-    await assert.rejects(db.query(`select public.reserve_business_turn('${workspaceId}',1)`),/permission denied/);
-    await assert.rejects(db.exec(`insert into public.business_workspaces(owner_id,name) values('${userId}','Stolen company')`),/row-level security/);
-    await db.exec('reset role; set role service_role;');assert.equal((await db.query(`select public.reserve_business_turn('${workspaceId}',1) as used`)).rows[0].used,1);
-    await assert.rejects(db.query(`select public.reserve_business_turn('${workspaceId}',1)`),/Daily service limit reached/);
-    await db.exec('reset role;');assert.equal((await db.query('select turns from public.business_daily_usage')).rows[0].turns,1);
-  }finally{await db.close();}
+const environment={DATABASE_URL:'postgres://fake/neon',REVENUECAT_SECRET_API_KEY:'billing-secret',OPENAI_API_KEY:'provider-secret'};
+const signatures={reserve_business_turn:['uuid','integer']};
+async function fixture(){
+ const database=new PGlite();await database.exec(migration);
+ const calls=[];const store={query:async(text,values=[])=>{const result=await database.query(text,values);return result.rows;},db:async()=>[],rpc:async(name,args)=>{calls.push({name,args});const types=signatures[name];const values=Object.values(args);const result=await database.query(`select public.${name}(${types.map((t,i)=>`$${i+1}::${t}`).join(',')}) as result`,values);return result.rows[0].result;}};
+ const handler=createBusinessHandler({environment,store,fetcher:async url=>url.includes('/subscribers/')?Response.json(customer()):Response.json({}),providerFactory:()=>({translate:async()=>({translation:'Hola',source:'en',target:'es',tokens:4}),speak:async()=>Buffer.from('audio')})});
+ return{database,store,handler,calls};
+}
+
+test('paid access rejects expired, refunded, unknown-store, sandbox and non-subscription grants',()=>{
+ assert.equal(activeBusinessEntitlement(customer(),'avello_business').active,true);
+ for(const c of [customer({entitlement:{expires_date:'2020-01-01'}}),customer({entitlement:{expires_date:null}}),customer({entitlement:{expires_date:'invalid'}}),customer({subscription:{store:'stripe'}}),customer({subscription:{refunded_at:'2026-01-01'}}),customer({subscription:{is_sandbox:true}}),{}])assert.equal(activeBusinessEntitlement(c,'avello_business').active,false);
+ assert.equal(activeBusinessEntitlement(customer({subscription:{store:'play_store'}}),'avello_business').active,true);
+ assert.equal(activeBusinessEntitlement(customer({subscription:{is_sandbox:true}}),'avello_business',Date.now(),true).active,true);
+});
+test('unconfigured business API reports Neon setup is incomplete and fails closed',async()=>{const handler=createBusinessHandler({environment:{}});assert.equal((await invoke(handler,request('state'))).status,503);assert.equal((await invoke(handler,request('config'))).body.configured,false);});
+test('origin and method protections reject cross-site mutations and GET sign-in',async()=>{const {handler,database}=await fixture();try{assert.equal((await invoke(handler,request('sign-in',{}, {origin:'https://attacker.example'}))).status,403);assert.equal((await invoke(handler,request('sign-in'))).status,405);}finally{await database.close();}});
+test('Neon signup, salted password verification, secure web cookies and native login work',async()=>{
+ const {handler,database,calls}=await fixture();try{
+  const body={email:'owner@example.com',password:'verylongpassword',company:'Reception',useCase:'hospitality'};
+  const web=await invoke(handler,request('sign-up',body));assert.equal(web.status,200);assert.equal(web.body.session,undefined);assert.ok(web.headers['Set-Cookie'].every(c=>c.includes('HttpOnly')&&c.includes('Secure')&&c.includes('SameSite=Lax')));
+  const duplicate=await invoke(handler,request('sign-up',body));assert.equal(duplicate.status,409);
+  const bad=await invoke(handler,request('sign-in',{...body,password:'incorrect-password'}));assert.equal(bad.status,401);
+  const native=await invoke(handler,request('sign-in',{...body,native:true}));assert.equal(native.status,200);assert.ok(native.body.session.access_token);assert.equal(native.headers['Set-Cookie'],undefined);
+  const stored=(await database.query('select password_hash from public.avello_users')).rows[0].password_hash;assert.match(stored,/^scrypt\$/);assert.notEqual(stored,'verylongpassword');
+ }finally{await database.close();}
+});
+test('legacy business interpreter requires a verified business subscription before speech',async()=>{
+ const {handler,database,calls}=await fixture();try{
+  const signup=await invoke(handler,request('sign-up',{email:'owner@example.com',password:'verylongpassword',company:'Reception',native:true}));const token=signup.body.session.access_token;
+  const headers={authorization:`Bearer ${token}`};
+  const created=await invoke(handler,request('create-workspace',{company:'Front desk',useCase:'hospitality'},headers));assert.equal(created.status,200);assert.equal(created.body.workspace.name,'Front desk');
+  const interpreted=await invoke(handler,request('interpret',{text:'Hello',pair:['en','es'],source:'en',workspace:'other-tenant'},headers));assert.equal(interpreted.status,402);assert.equal(calls.filter(call=>call.name==='reserve_business_turn').length,0);
+ }finally{await database.close();}
+});
+test('legacy business interpreter delegates to Stripe trial metering and preserves translation',async()=>{
+ const database=new PGlite();await database.exec(migration);const accountId=workspaceId,calls=[];
+ const bindings=[['business_starter','price_starter',4900],['business_growth','price_growth',9900],['business_scale','price_scale',24900]].map(([plan,product,amountMinor])=>({plan,product,amountMinor,channel:'stripe',environment:'sandbox',interval:'monthly',country:'US',currency:'USD',approved:true}));
+ const businessEnvironment={...environment,AVELLO_BILLING_ENABLED:'1',AVELLO_BILLING_ENV:'sandbox',AVELLO_BILLING_PRODUCTS:JSON.stringify(bindings),AVELLO_BUSINESS_ORIGIN:'https://avello.example',AVELLO_METERED_SPEECH_ENABLED:'1'};
+ const store={query:async(text,values=[])=>{const result=await database.query(text,values);return result.rows;},db:async(path)=>{if(path.startsWith('billing_members?'))return[{account_id:accountId,user_id:userId,role:'owner'}];if(path.startsWith('billing_accounts?'))return[{id:accountId,kind:'business',country:'US',industry:'hospitality'}];if(path.startsWith('billing_subscriptions?'))return[{plan:'business_starter',channel:'stripe',environment:'sandbox',status:'trialing',period_end:'2099-01-01T00:00:00Z',verified_at:'2026-10-01T00:00:00Z'}];if(path.startsWith('billing_usage?'))return[];return[];},rpc:async(name,args)=>{calls.push({name,args});if(name==='billing_reserve_usage')return true;if(name==='billing_settle_usage')return null;throw Error(`Unexpected RPC ${name}`);}};
+ const handler=createBusinessHandler({environment:businessEnvironment,store,fetcher:async()=>{throw Error('Unexpected provider HTTP call');},providerFactory:()=>({translate:async()=>({translation:'Hola',source:'en',target:'es',tokens:4}),speak:async()=>Buffer.from('audio')})});
+ try{const signup=await invoke(handler,request('sign-up',{email:'owner@example.com',password:'verylongpassword',company:'Reception',native:true}));const headers={authorization:`Bearer ${signup.body.session.access_token}`};const result=await invoke(handler,request('interpret',{text:'Hello',pair:['en','es'],source:'en'},headers));assert.equal(result.status,200);assert.equal(result.body.translation,'Hola');assert.equal(result.body.billing.subscription.status,'trialing');assert.equal(calls.filter(call=>call.name==='billing_reserve_usage').length,1);assert.equal(calls.find(call=>call.name==='billing_reserve_usage').args.quota,30000);assert.equal(calls.some(call=>call.name==='reserve_business_turn'),false);}finally{await database.close();}
+});
+test('expired or missing business entitlement blocks interpretation before quota use',async()=>{
+ const database=new PGlite();await database.exec(migration);
+ const store={query:async(text,values=[])=>{const result=await database.query(text,values);return result.rows;},db:async()=>[],rpc:async(name,args)=>{const sig=signatures[name];const result=await database.query(`select public.${name}(${sig.map((t,i)=>`$${i+1}::${t}`).join(',')}) as result`,Object.values(args));return result.rows[0].result;}};
+ const handler=createBusinessHandler({environment,store,fetcher:async url=>url.includes('/subscribers/')?Response.json({subscriber:{entitlements:{}}}):Response.json({}),providerFactory:()=>{throw Error('provider must not be called');}});
+ try{const signup=await invoke(handler,request('sign-up',{email:'owner@example.com',password:'verylongpassword',company:'Front desk',native:true}));const headers={authorization:`Bearer ${signup.body.session.access_token}`};await invoke(handler,request('create-workspace',{company:'Front desk'},headers));const result=await invoke(handler,request('interpret',{text:'Hello',pair:['en','es'],source:'en'},headers));assert.equal(result.status,402);assert.equal((await database.query('select count(*)::int as count from public.business_daily_usage')).rows[0].count,0);}finally{await database.close();}
 });

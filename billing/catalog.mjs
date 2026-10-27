@@ -12,6 +12,8 @@ export const plans = Object.freeze([
   make('business_scale','Business Scale','business',24900,null,3000,30,3,['Shared-device conversations','Usage dashboard','Multiple staff accounts']),
   make('enterprise','Enterprise','business',null,null,null,null,null,['Contact sales for a tailored contract']),
 ].map(p => Object.freeze({...p,prices:Object.freeze(p.prices),features:Object.freeze(p.features)})));
+export const BUSINESS_TRIAL_DAYS = 14;
+const businessPlanIds = ['business_starter','business_growth','business_scale'];
 export const passes = Object.freeze([{id:'travel_7',days:7,amountMinor:499,currency:'USD',minutes:null,regions:[],enabled:false,renewing:false},{id:'travel_30',days:30,amountMinor:999,currency:'USD',minutes:null,regions:[],enabled:false,renewing:false}]);
 export const addons = Object.freeze([{id:'minutes_500',amountMinor:3900},{id:'minutes_1500',amountMinor:9900},{id:'seats_5',amountMinor:1500},{id:'location',amountMinor:2900}].map(a=>({...a,currency:'USD',enabled:false})));
 export const warningThresholds = [75,90,100];
@@ -24,7 +26,13 @@ export function quotaSummary(usedSeconds, plan) { const limitSeconds=(plan.minut
 export function productBindings(environment) {
   let bindings;try{bindings=JSON.parse(environment.AVELLO_BILLING_PRODUCTS||'[]');}catch{throw Error('Invalid billing product configuration');}
   if(!Array.isArray(bindings))throw Error('Invalid product bindings');
-  for(const b of bindings){const p=getPlan(b.plan);if(!p||p.id==='free'||p.id==='enterprise'||!['apple','google','stripe'].includes(b.channel)||!['sandbox','production'].includes(b.environment)||!['monthly','annual'].includes(b.interval)||!Number.isSafeInteger(b.amountMinor)||b.amountMinor<1||!/^[A-Z]{3}$/.test(b.currency)||!/^[A-Z]{2}$/.test(b.country)||typeof b.product!=='string'||!b.product||p.prices[b.interval]===null)throw Error('Invalid product binding');}
+  for(const b of bindings){const p=getPlan(b.plan);if(!p||p.id==='free'||p.id==='enterprise'||!['apple','google','stripe'].includes(b.channel)||!['sandbox','production'].includes(b.environment)||!['monthly','annual'].includes(b.interval)||!Number.isSafeInteger(b.amountMinor)||b.amountMinor<1||!/^[A-Z]{3}$/.test(b.currency)||!/^[A-Z]{2}$/.test(b.country)||typeof b.product!=='string'||!b.product||p.prices[b.interval]===null||b.amountMinor!==p.prices[b.interval]||b.currency!==p.currency)throw Error('Invalid product binding');}
   return bindings;
+}
+export function businessStripeCheckoutReady(environment) {
+  if(environment.AVELLO_BILLING_ENABLED!=='1'||!environment.STRIPE_SECRET_KEY||!environment.STRIPE_API_VERSION||!environment.STRIPE_WEBHOOK_SECRET||!environment.AVELLO_BUSINESS_ORIGIN?.startsWith('https://'))return false;
+  const mode=environment.VERCEL_ENV==='production'?'production':(environment.AVELLO_BILLING_ENV||'sandbox');
+  let bindings;try{bindings=productBindings(environment);}catch{return false;}
+  return businessPlanIds.every(plan=>bindings.some(b=>b.plan===plan&&b.channel==='stripe'&&b.environment===mode&&b.interval==='monthly'&&b.country==='US'&&b.currency==='USD'&&b.approved===true));
 }
 export function approvedProduct(environment, query) { const b=productBindings(environment).find(b=>Object.entries(query).every(([k,v])=>b[k]===v));if(!b||b.approved!==true||environment.AVELLO_BILLING_ENABLED!=='1'||(environment.VERCEL_ENV==='production'&&b.environment!=='production'))throw Object.assign(Error('Billing is not approved or configured for this offer.'),{status:503});return b; }

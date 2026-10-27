@@ -27,3 +27,4 @@ Thumbs.db
 apps/api/data/
 apps/mobile/audit-report.json
 .vercel
+.neon

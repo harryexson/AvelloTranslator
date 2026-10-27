@@ -1,5 +1,7 @@
 # Avello monetization implementation audit
 
+**Superseded provider note (2026-10-19):** This audit documents the earlier Supabase proposal. Current APIs use Neon; see [BUSINESS-SETUP.md](../BUSINESS-SETUP.md) and `neon/migrations/0001_avello.sql`. The legacy Supabase SQL files are retained as historical material and are not used at runtime.
+
 Review date: 2026-10-16 (America/New_York).
 
 ## Production decision
@@ -155,3 +157,6 @@ GitHub implementation commit: 4c25f5f on codex/mobile-app. Vercel preview READY:
 Android versionCode 2 build cfe73d5b-3686-448b-8802-0d4bb623e00d: FINISHED, built from commit 3865ac4 with the preview public business URL. Install APK: https://expo.dev/artifacts/eas/6BRpKLIFKMh6UgxqENXx8EB4cZ_R3dNB5y7wTbzHxIY.apk . Build details: https://expo.dev/accounts/exsonlogistics/projects/avello/builds/cfe73d5b-3686-448b-8802-0d4bb623e00d . This supersedes the initial APK above. It does not enable billing or complete the missing provider/metering setup. iOS signing remains BLOCKED.
 
 Changed files are recorded in Git commit 4c25f5f (37 files), 3865ac4 (preview environment/build configuration) and this final audit update. Main groups: api/billing.mjs; billing catalogue/verification/metering; billing.html/js/css; pending Supabase SQL; SubscriptionAccount and mobile navigation/Metro/EAS configuration; landing/business screens and new image assets; billing tests and secret/configuration checks; this audit and implementation plan.
+# Provider update (2026-10-19)
+
+The historical Supabase implementation described below is superseded. Avello's current account and billing API uses Neon Postgres and the migration in `neon/migrations/0001_avello.sql`. The old SQL files remain as historical records and are not part of the active runtime.
