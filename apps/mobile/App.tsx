@@ -126,13 +126,15 @@ function AppContent() {
       const done = await vault.get("onboarded");
       if (done) setScreen("home");
       const b = await vault.get("backend");
-      if (b && !localPreview) setBase(b);
+      if (b && !localPreview && __DEV__) setBase(b);
+      if (!__DEV__ && !localPreview) await vault.remove("backend");
       const prefs=await vault.get("preferences");if(prefs){try{const p=JSON.parse(prefs);if(Array.isArray(p.pair)&&p.pair.length===2&&p.pair.every((code:string)=>languages.some(l=>l.code===code)))setPair(p.pair);if(modes.includes(p.mode))setMode(p.mode);setFlip(p.flip!==false);setHold(p.hold===true);}catch{}}
       const t = await vault.get("token");
-      if (t && !localPreview) {
+      if (t && !localPreview && __DEV__) {
         setToken(t);
         setConnected(true);
       }
+      if (!__DEV__ && !localPreview) await vault.remove("token");
       if(localPreview){try{const session=await request("http://127.0.0.1:8787","/local-session",{});setToken(session.token);setConnected(true);}catch{setError("Start the local speech service, then tap to speak to reconnect.");}}
       const saved = await vault.get("history");
       if (saved) {

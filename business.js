@@ -3,15 +3,20 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 let config, state, mode = 'sign-in', pending = false, starting = false, recording = null, audio = null, audioUrl = null, turns = [], recordingTimer, requestController, epoch = 0;
 let generation = 0;
-let businessAccounts=[];let selectedAccount='';let idleTimer;
+let businessAccounts=[];let selectedAccount='';let idleTimer;let devicePresenceTimer;
 let recoveryToken = null;
+function apiErrorMessage(value,fallback='The account service is unavailable. Please try again.') {
+  if(typeof value==='string'&&value.trim()&&value.trim()!=='[object Object]')return value.trim();
+  if(value&&typeof value==='object')for(const key of ['message','error_description','detail','error']){const nested=value[key];if(typeof nested==='string'&&nested.trim()&&nested.trim()!=='[object Object]')return nested.trim();if(nested&&typeof nested==='object'&&nested!==value){const text=apiErrorMessage(nested,'');if(text)return text;}}
+  return fallback;
+}
 const outputAudio = { staff: null, visitor: null };
 const names = new Intl.DisplayNames(['en'], { type: 'language' });
 const label = code => ({ ny:'Chichewa', tum:'Tumbuka', rw:'Kinyarwanda', zu:'Zulu' }[code] || names.of(code) || code);
 async function api(action, body) {
   const response = await fetch(`/api/business?action=${action}`, { method: body === undefined ? 'GET' : 'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, ...(body === undefined ? {} : {body:JSON.stringify(body)}), ...(action === 'interpret' ? { signal: requestController.signal } : {}) });
   const result = await response.json();
-  if (!response.ok) throw Object.assign(new Error(result.error || 'Please try again.'), { status: response.status });
+  if (!response.ok) throw Object.assign(new Error(apiErrorMessage(result?.error,'Please try again.')), { status: response.status });
   return result;
 }
 function message(text, target = '#workspace-message') { $(target).textContent = text; }
@@ -37,7 +42,11 @@ function updateMicButtons() { const invalid=$('#staff-language').value===$('#vis
 function updateLanguages() { clearVisitor(); $('#staff-label').textContent=label($('#staff-language').value);$('#visitor-label').textContent=label($('#visitor-language').value);message($('#staff-language').value===$('#visitor-language').value?'Choose two different languages.':''); }
 async function billingApi(action,body,retry=true){
   const response=await fetch('/api/billing?'+new URLSearchParams({action}),{method:body===undefined?'GET':'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)}),...(action==='interpret'?{signal:requestController.signal}:{})});
-  if(response.status===401&&retry){await api('refresh',{});return billingApi(action,body,false);}const result=await response.json();if(!response.ok)throw Object.assign(Error(result.error||'Please retry.'),{status:response.status});return result;
+  if(response.status===401&&retry){await api('refresh',{});return billingApi(action,body,false);}const result=await response.json();if(!response.ok)throw Object.assign(Error(apiErrorMessage(result?.error,'Please retry.')),{status:response.status});return result;
+}
+async function syncFrontDeskPresence(account){
+  clearInterval(devicePresenceTimer);if(!account?.subscription?.active)return;
+  try{let key=localStorage.getItem('avello-business-device-id');if(!/^[0-9a-f-]{36}$/i.test(key||'')){key=crypto.randomUUID();localStorage.setItem('avello-business-device-id',key);}const ua=navigator.userAgent||'',type=/ipad|tablet/i.test(ua)||(/Macintosh/i.test(ua)&&navigator.maxTouchPoints>1)?'tablet':/mobile|iphone|android/i.test(ua)?'phone':'computer';await billingApi('register-device',{account:account.account.id,deviceKey:key,name:'Front desk · '+type,deviceType:type,isShared:true});devicePresenceTimer=setInterval(()=>void billingApi('device-heartbeat',{account:account.account.id,deviceKey:key}).catch(()=>{}),60000);}catch{}
 }
 async function renderState() {
   const ticket=++generation;
@@ -45,11 +54,14 @@ async function renderState() {
   businessAccounts=result.accounts.filter(a=>a.account.kind==='business');const previous=selectedAccount;selectedAccount=businessAccounts.some(a=>a.account.id===selectedAccount)?selectedAccount:businessAccounts[0]?.account.id||'';
   if(previous!==selectedAccount)clearVisitor();const chosen=businessAccounts.find(a=>a.account.id===selectedAccount);
   $('#business-account-selector').replaceChildren(...businessAccounts.map(a=>new Option(a.account.name+' · '+a.role,a.account.id)));$('#business-account-selector').disabled=businessAccounts.length===0;
-  state={user:identity.user,workspace:chosen?.account||null,subscription:{active:Boolean(chosen?.canInterpret&&chosen?.subscription?.active&&chosen?.speechEnabled),configured:true},access:chosen};
+  const entitled=Boolean(chosen?.canInterpret&&chosen?.subscription?.active),speechReady=Boolean(chosen?.speechEnabled);
+  state={user:identity.user,workspace:chosen?.account||null,subscription:{active:entitled&&speechReady,entitled,configured:true},access:chosen};
   $('#account-view').hidden=true;$('#workspace-view').hidden=false;$('#sign-out').hidden=false;$('#workspace-title').textContent=chosen?.account.name||'Create your organization.';$('#workspace-email').textContent=identity.user.email;$('#billing-email').textContent=identity.user.email;
-  $('#workspace-form').hidden=Boolean(chosen);$('#subscription-view').hidden=!chosen||state.subscription.active;$('#frontdesk-view').hidden=!state.subscription.active;
+  $('#workspace-form').hidden=Boolean(chosen);$('#subscription-view').hidden=!chosen||entitled;$('#frontdesk-view').hidden=!state.subscription.active;
   if(!state.subscription.active)clearVisitor();
-  message(chosen?.role==='viewer'?'Your viewer role can see usage; ask an administrator for interpreter access.':chosen?.subscription?.active&&!chosen.speechEnabled?'Your subscription is verified, but the speech service has not been enabled by the administrator.':'');
+  if(chosen)void syncFrontDeskPresence(chosen);else clearInterval(devicePresenceTimer);
+  if(entitled){const trial=chosen.subscription.status==='trialing';const ending=chosen.subscription.periodEnd?' · '+(trial?'trial ends ':'paid through ')+new Date(chosen.subscription.periodEnd).toLocaleDateString():'';$('.subscription-active').textContent=(trial?'● 14-day trial active':'● Business subscription active')+ending;}
+  message(chosen?.role==='viewer'?'Your viewer role can see usage; ask an administrator for interpreter access.':entitled&&!speechReady?'Your trial or subscription is verified, but the metered speech service is not enabled yet.':chosen&&!entitled?'Your business trial or subscription is inactive. Choose a plan to restore interpreter access.':'');
 }
 $('#business-account-selector').onchange=()=>{selectedAccount=$('#business-account-selector').value;clearVisitor();void renderState().catch(error=>message(error.message));};
 $('#sign-in-tab').onclick=()=>setMode('sign-in');$('#sign-up-tab').onclick=()=>setMode('sign-up');
@@ -99,7 +111,7 @@ async function init(){
   $('#staff-language').value='en';$('#visitor-language').value='es';if(query.get('action')==='signup')setMode('sign-up');
   try{config=await api('config');$('#configuration-note').textContent=config.configured?'Sign in securely to your organization.':'Business accounts are being connected. You can explore the business section while setup is completed.';$('#account-submit').disabled=!config.configured;
     $('#apple-store').hidden=true;$('#google-store').hidden=true;
-    $('#store-note').textContent='Business billing is managed by the organization owner on this website.';
+    $('#store-note').textContent='The organization owner starts the 14-day trial and manages the Stripe subscription on this website.';
     if(config.configured&&!recoveryToken){try{await renderState();}catch(error){if(error.status!==401)message(error.message,'#account-message');}}
   }catch{ $('#configuration-note').textContent='Business sign-in is temporarily unavailable. Please try again later.'; }
 }

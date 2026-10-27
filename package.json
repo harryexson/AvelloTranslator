@@ -4,6 +4,7 @@
   "private": true,
   "description": "Avello shared-phone voice interpreter",
   "scripts": {
+    "build": "npm run build:web",
     "build:web": "node scripts/build-web.mjs",
     "business:check": "node scripts/check-business-config.mjs",
     "start": "node server.mjs",
@@ -12,8 +13,10 @@
     "config:verify": "node scripts/check-environment.mjs --verify",
     "mobile": "npm --prefix apps/mobile start -- --go",
     "api": "node apps/api/server.mjs",
+    "db:migrate": "node --env-file=.env scripts/migrate-neon.mjs",
+    "accounts:developer": "node --env-file=.env scripts/create-developer-test-accounts.mjs",
     "typecheck": "npm --prefix apps/mobile run typecheck",
-    "test": "node --test --test-concurrency=1 scripts/providers.test.mjs scripts/business.test.mjs scripts/billing.test.mjs scripts/audio.test.mjs",
+    "test": "node --test --test-concurrency=1 scripts/providers.test.mjs scripts/neon.test.mjs scripts/business.test.mjs scripts/billing.test.mjs scripts/audio.test.mjs",
     "test:api": "node scripts/test-api.mjs",
     "test:live": "node scripts/test-api.mjs --live",
     "check:secrets": "node scripts/check-mobile-secrets.mjs",
@@ -28,6 +31,7 @@
     "@electric-sql/pglite": "0.5.10"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.0",
     "ffmpeg-static": "5.3.0"
   }
 }

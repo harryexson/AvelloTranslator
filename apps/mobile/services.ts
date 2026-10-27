@@ -26,6 +26,18 @@ export const vault = {
  }
 };
 export class ApiError extends Error{constructor(message:string,public status:number){super(message);}}
+export function apiErrorMessage(value:unknown,fallback:string):string{
+ if(typeof value==='string'&&value.trim()&&value.trim()!=='[object Object]')return value.trim();
+ if(value&&typeof value==='object'){
+  const row=value as Record<string,unknown>;
+  for(const key of ['message','error_description','detail','error']){
+   const nested=row[key];
+   if(typeof nested==='string'&&nested.trim()&&nested.trim()!=='[object Object]')return nested.trim();
+   if(nested&&typeof nested==='object'&&nested!==value){const message=apiErrorMessage(nested,'');if(message)return message;}
+  }
+ }
+ return fallback;
+}
 export async function request(base:string,path:string,body?:unknown,token?:string,signal?:AbortSignal,method='POST'){
  let url:URL;try{url=new URL(base);}catch{throw Error('Enter the Avello backend address in Settings.');}
  if(url.username||url.password||!['https:','http:'].includes(url.protocol))throw Error('Enter a valid backend address.');
@@ -34,6 +46,6 @@ export async function request(base:string,path:string,body?:unknown,token?:strin
  try{
   const response=await fetch(base.replace(/\/$/,'')+path,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{})},body:body===undefined?undefined:JSON.stringify(body),signal:abort.signal});
   let data;try{data=await response.json();}catch{throw Error('The backend returned an unreadable response. Check its address.');}
-  if(!response.ok)throw new ApiError(data.error||'Connection failed. Please retry.',response.status);return data;
+  if(!response.ok)throw new ApiError(apiErrorMessage(data?.error,'Connection failed. Please retry.'),response.status);return data;
  }finally{clearTimeout(timeout);signal?.removeEventListener('abort',cancel);}
 }

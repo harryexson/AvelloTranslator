@@ -16,12 +16,24 @@
       },
       "channel": "preview",
       "env": {
-        "EXPO_PUBLIC_BUSINESS_URL": "https://avello-translator-31svfz5r8.vercel.app"
+        "EXPO_PUBLIC_API_BASE_URL": "https://avello.easytapgo.app",
+        "EXPO_PUBLIC_BUSINESS_URL": "https://avello.easytapgo.app"
       }
     },
     "production": {
       "autoIncrement": true,
-      "channel": "production"
+      "channel": "production",
+      "env": {
+        "EXPO_PUBLIC_API_BASE_URL": "https://avello.easytapgo.app",
+        "EXPO_PUBLIC_BUSINESS_URL": "https://avello.easytapgo.app"
+      }
+    },
+    "production-apk": {
+      "extends": "production",
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      }
     }
   },
   "submit": {

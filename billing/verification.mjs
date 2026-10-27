@@ -22,5 +22,5 @@ export function verifiedRevenueCat(customer,environment,now=Date.now()){
     rows.push({plan:binding.plan,channel,product,status:expires<=now?'grace':'active',periodEnd:new Date(Math.max(expires,Number.isFinite(grace)?grace:0)).toISOString(),periodStart:s.purchase_date,cancelAtEnd:Boolean(s.unsubscribe_detected_at),environment:binding.environment});
   }return rows.sort((a,b)=>(getPlan(b.plan)?.minutes||0)-(getPlan(a.plan)?.minutes||0));
 }
-export function isEntitled(subscription,now=Date.now()){return Boolean(subscription&&!subscription.billing_hold&&['active','trialing','grace'].includes(subscription.status)&&Date.parse(subscription.period_end)>now&&Date.parse(subscription.verified_at)>now-24*3600*1000);}
+export function isEntitled(subscription,now=Date.now(),maxVerificationAgeMs=24*3600*1000){return Boolean(subscription&&!subscription.billing_hold&&['active','trialing','grace'].includes(subscription.status)&&Date.parse(subscription.period_end)>now&&Date.parse(subscription.verified_at)>now-maxVerificationAgeMs);}
 export function requireRole(member,capability){const grants={owner:['billing','staff','usage','interpret'],admin:['staff','usage','interpret'],staff:['interpret'],viewer:['usage']};if(!member||member.revoked_at||!grants[member.role]?.includes(capability))throw billingError('You do not have permission for this action.',403);}

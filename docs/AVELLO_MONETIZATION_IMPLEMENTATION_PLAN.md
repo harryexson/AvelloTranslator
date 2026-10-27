@@ -1,5 +1,7 @@
 # Implementation plan — 2026-10-16
 
+**Provider update (2026-10-19):** The original Supabase assumption below has been replaced with Neon Postgres. Follow `BUSINESS-SETUP.md` and `neon/migrations/0001_avello.sql` for current database setup; the earlier SQL is inactive history.
+
 Preserve the existing static website, Expo application, Supabase authentication and RevenueCat integration. Add the airport and restaurant assets without replacing current imagery. Never enable live prices, apply production migrations, or perform purchases during this work.
 
 1. Record baseline checks and provider configuration without exposing values.
