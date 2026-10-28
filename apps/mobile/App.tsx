@@ -404,7 +404,7 @@ function AppContent() {
   useEffect(()=>{const sub=player.addListener("playbackStatusUpdate",state=>onPlaybackTick(state.didJustFinish));return()=>sub.remove();},[player]);
   async function enter() {
     if (!billingAccess && !__DEV__) {
-      const selected=await getSelectedAccess();if(!selected?.canInterpret||!selected.speechEnabled){setError("Sign in and select an enabled personal or business account before starting.");setScreen("subscription");return;}setBillingAccess(selected);
+      const selected=await getSelectedAccess();if(!selected){setError("Sign in and choose an account before starting a conversation.");setScreen("subscription");return;}if(!selected.canInterpret){setError(selected.account.kind==='business'?"This organization has no verified active plan. The owner can review business billing.":"This personal account has no active interpretation allowance.");setScreen("subscription");return;}if(!selected.speechEnabled){setError("Your account is available, but the speech service is temporarily unavailable.");setScreen("subscription");return;}setBillingAccess(selected);
     }
     if (pair[0] === pair[1]) {
       setError("Choose two different languages.");

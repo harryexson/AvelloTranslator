@@ -35,3 +35,22 @@ test('session identity refuses missing bearer tokens before database access', as
   await assert.rejects(auth.identify(''), error => error.status === 401);
   assert.equal(calls.length, 0);
 });
+
+test('sign-in, native session rotation, expiration and sign-out use server-side session records', async () => {
+  const db = new PGlite();
+  try {
+    await db.exec(await readFile(new URL('../neon/migrations/0001_avello.sql', import.meta.url), 'utf8'));
+    const auth = createNeonIdentity({ query: async (text, values = []) => (await db.query(text, values)).rows });
+    const user = await auth.signUp('owner@example.com', 'long-test-password');
+    assert.equal((await auth.signIn('owner@example.com', 'long-test-password')).id, user.id);
+    const first = await auth.issue(user, true, null, false);
+    assert.equal((await auth.identify(first.access_token)).id, user.id);
+    const rotated = await auth.refresh(first.refresh_token, true, null, false);
+    await assert.rejects(auth.identify(first.access_token), error => error.status === 401);
+    await assert.rejects(auth.refresh(first.refresh_token, true, null, false), error => error.status === 401);
+    assert.equal((await auth.identify(rotated.access_token)).id, user.id);
+    await db.query("UPDATE public.avello_sessions SET access_expires_at=now()-interval '1 second' WHERE user_id=$1", [user.id]);
+    await assert.rejects(auth.identify(rotated.access_token), error => error.status === 401);
+    await auth.signOut(rotated.access_token, rotated.refresh_token);
+  } finally { await db.close(); }
+});
