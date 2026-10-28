@@ -88,7 +88,7 @@ export function createBusinessHandler({ fetcher = fetch, environment = env, prov
       if(action==='interpret'){
         const memberships=await store.db(`billing_members?user_id=eq.${user.id}&revoked_at=is.null`);let accountId='';
         for(const member of memberships){const accounts=await store.db(`billing_accounts?id=eq.${member.account_id}&kind=eq.business`);if(accounts[0]){accountId=accounts[0].id;break;}}
-        if(!accountId)throw fail('Create a business billing account and start a Stripe trial before interpreting.',402);
+        if(!accountId)throw fail('This login has no active organization membership. Sign in with the owner account or ask an organization owner to invite this email.',403);
         req.url='/api/billing?action=interpret';req.body={...body,account:accountId,requestId:uuid(body.requestId)?body.requestId:randomUUID()};
         return await meteredBilling(req,res);
       }

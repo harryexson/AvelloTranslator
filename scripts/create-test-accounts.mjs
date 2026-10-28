@@ -39,7 +39,5 @@ try {
   await client.end().catch(() => {});
 }
 
-console.log('Created two test identities with Personal and Business accounts. Configure these IDs in the server-only Vercel Production and Preview environment variables:');
-console.log(`AVELLO_DEVELOPER_ACCESS_ENABLED=1`);
-console.log(`AVELLO_DEVELOPER_USER_IDS=${generated.map(item => item.id).join(',')}`);
+console.log('Created two test identities with Personal and Business accounts. These accounts do not bypass subscription verification; use the verified Free personal allowance or complete a Stripe test checkout for business access.');
 for (const item of generated) console.log(JSON.stringify({ email: item.email, temporaryPassword: item.password, userId: item.id }));
