@@ -6,9 +6,12 @@ import {plans,passes,addons,getPlan,monthWindow,quotaSummary,approvedProduct,pro
 import {billingError as fail,equalSecret,verifyStripeSignature,verifiedRevenueCat,isEntitled,requireRole} from '../billing/verification.mjs';
 import { createNeonIdentity, createNeonStore } from './neon.mjs';
 import {accessStateFor} from '../billing/access-presentation.mjs';
+import {assertTranslationPolicy} from '../packages/modules/policy.mjs';
+import {createControlPlane} from '../packages/control-plane/policy.mjs';
+import {resolveEntitlements} from '../billing/entitlements.mjs';
 const uuid=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(x);
 const hash=x=>createHash('sha256').update(x).digest('hex');
-export function createBillingHandler({environment:e=process.env,fetcher=fetch,now=()=>Date.now(),providerFactory=config=>new OpenAIProvider(config),store=createNeonStore({environment:e,fetcher})}={}){
+export function createBillingHandler({environment:e=process.env,fetcher=fetch,now=()=>Date.now(),providerFactory=config=>new OpenAIProvider(config),store=createNeonStore({environment:e,fetcher}),authorizeModule=createControlPlane(store).authorize}={}){
   const auth=createNeonIdentity(store,{now});
   const active=s=>e.AVELLO_BILLING_ENABLED==='1'&&s?.environment===(e.AVELLO_BILLING_ENV||'sandbox')&&(e.VERCEL_ENV!=='production'||s.environment==='production')&&isEntitled(s,now(),s?.channel==='stripe'?Infinity:24*3600*1000);
   const activeForAccount=(account,s)=>Boolean(account&&['business','consumer'].includes(account.kind)&&active(s)&&getPlan(s.plan)?.audience===(account.kind==='business'?'business':'consumer'));
@@ -53,7 +56,7 @@ export function createBillingHandler({environment:e=process.env,fetcher=fetch,no
     try{
       const url=new URL(req.url,'http://localhost'),action=url.searchParams.get('action')||'catalog';
       if(!['GET','POST'].includes(req.method))throw fail('Method not allowed.',405);
-      if(req.method==='GET'&&!['catalog','state','accounts'].includes(action))throw fail('Use POST for this action.',405);
+      if(req.method==='GET'&&!['catalog','state','accounts','entitlements'].includes(action))throw fail('Use POST for this action.',405);
       if(action==='catalog'){const bindings=productBindings(e),storeProducts=bindings.filter(b=>b.approved===true&&getPlan(b.plan)?.audience==='consumer'&&['apple','google'].includes(b.channel)&&b.environment===(e.AVELLO_BILLING_ENV||'sandbox')).map(b=>({product:b.product,channel:b.channel,interval:b.interval}));return send(200,{plans,passes,addons,launchStatus:'proposed',businessCheckoutEnabled:businessStripeCheckoutReady(e),businessTrialDays:BUSINESS_TRIAL_DAYS,storeProducts,authConfigured:Boolean(e.DATABASE_URL),speechEnabled:e.AVELLO_METERED_SPEECH_ENABLED==='1'&&Boolean(e.OPENAI_API_KEY),purchasesEnabled:e.AVELLO_BILLING_ENABLED==='1'&&Boolean(e.REVENUECAT_SECRET_API_KEY)&&storeProducts.length>0,seatModel:'Named staff accounts, including owners, admins and viewers. Visitors and tablets are not seats.'});}
       let raw='';if(action==='stripe-webhook'&&req[Symbol.asyncIterator]){for await(const chunk of req){raw+=chunk;if(Buffer.byteLength(raw)>65536)throw fail('Request too large.',413);}if(!raw)throw fail('Raw webhook body is unavailable.',503);}else if(req.body!==undefined)raw=typeof req.body==='string'?req.body:JSON.stringify(req.body);else if(req.method==='POST'){for await(const chunk of req){raw+=chunk;if(Buffer.byteLength(raw)>(action==='interpret'?3500000:65536))throw fail('Request too large.',413);}}if(Buffer.byteLength(raw)>(action==='interpret'?3500000:65536))throw fail('Request too large.',413);
       if(action==='stripe-webhook'){
@@ -87,6 +90,17 @@ export function createBillingHandler({environment:e=process.env,fetcher=fetch,no
       }
       if(action==='accounts'){const memberships=await db(`billing_members?user_id=eq.${user.id}&revoked_at=is.null`);const accounts=[];for(const m of memberships)accounts.push(await accountState(m.account_id,user));return send(200,{accounts});}
       const account=body.account||url.searchParams.get('account');
+      if(action==='entitlements'){
+        const state=await accountState(account,user,{dashboard:false});
+        const policies=await store.query('SELECT module_id,version,document FROM public.avello_module_policies');
+        return send(200,resolveEntitlements(state,policies,user.id));
+      }
+      if(action==='set-personal-country'){
+        if(!/^[A-Z]{2}$/.test(body.country||''))throw fail('Enter your two-letter country code.');
+        const rows=await store.query("UPDATE public.billing_accounts SET country=$2 WHERE id=$1 AND owner_id=$3 AND kind='consumer' AND country IS NULL RETURNING id,country",[account,body.country,user.id]);
+        if(!rows.length)throw fail('Country is already configured or this workspace is not yours.',409);
+        return send(200,{account:rows[0]});
+      }
       if(action==='state')return send(200,await accountState(account,user));
       if(action==='refresh-access'){
         const membership=await member(account,user,'usage').catch(async error=>{if(error.status!==403)throw error;return member(account,user,'interpret');});const a=(await db(`billing_accounts?id=eq.${account}`))[0];if(!a)throw fail('Account not found.',404);const current=await subscription(account);let refreshStatus=current?'local_status_only':'no_subscription';
@@ -129,9 +143,13 @@ export function createBillingHandler({environment:e=process.env,fetcher=fetch,no
         const p=await stripe('billing_portal/sessions',{method:'POST',body:{customer:s.customer_id,return_url:`${e.AVELLO_BUSINESS_ORIGIN}/billing.html`}});if(!p.url?.startsWith('https://billing.stripe.com/'))throw fail('Invalid portal response.',503);return send(200,{url:p.url});
       }
       if(action==='interpret'){
+        assertTranslationPolicy(body.pair,e);
         const m=await member(account,user,'interpret');const a=(await db(`billing_accounts?id=eq.${account}`))[0];const subscriptionRow=await subscription(account);const plan=getPlan(activeForAccount(a,subscriptionRow)?subscriptionRow.plan:a.kind==='business'?'':'free');
         if(!plan)throw fail('A verified subscription is required.',402);if(!e.OPENAI_API_KEY||e.AVELLO_METERED_SPEECH_ENABLED!=='1')throw fail('Metered speech is not enabled yet.',503);
         if(!uuid(body.requestId)||!Array.isArray(body.pair)||body.pair.length!==2||body.pair[0]===body.pair[1]||!body.pair.every(c=>languageCodes.includes(c))||![...body.pair,'auto'].includes(body.source))throw fail('Choose two supported languages.');
+        // Policy is checked for every turn before decoding audio, reserving usage, or invoking a provider.
+        // Identity, country and plan come from server records, never client assertions.
+        await authorizeModule('face-to-face',{userId:user.id,country:a.country,plan:plan.id,entitled:true,directions:body.source==='auto'?[body.pair,[...body.pair].reverse()]:[[body.source,body.pair.find(code=>code!==body.source)]],capabilities:['microphone','captions']});
         const hasText=typeof body.text==='string'&&body.text.trim().length>0&&[...body.text.trim()].length<=300;
         const hasAudio=typeof body.audio==='string'&&body.audio.length>0&&body.audio.length<=3000000&&/^[A-Za-z0-9+/]*={0,2}$/.test(body.audio);
         if(body.audio!==undefined?(!hasAudio||body.text!==undefined):!hasText)throw fail('Record a short message or type up to 300 characters.');

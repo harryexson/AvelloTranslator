@@ -1,0 +1,40 @@
+name: Avello desktop validation (no publication)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    environment: desktop-internal
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: dtolnay/rust-toolchain@stable
+      - run: npm ci
+        working-directory: apps/desktop
+      - run: npm test
+        working-directory: apps/desktop
+      - run: npm run build
+        working-directory: apps/desktop
+      - run: cargo test
+        working-directory: apps/desktop/src-tauri
+      - name: Build Windows installers (unsigned internal validation)
+        if: runner.os == 'Windows'
+        run: npm run tauri -- build --bundles nsis,msi
+        working-directory: apps/desktop
+        env:
+          AVELLO_API_ORIGIN: ${{ vars.AVELLO_API_ORIGIN }}
+      - name: Build macOS application (unsigned internal validation)
+        if: runner.os == 'macOS'
+        run: npm run tauri -- build --config src-tauri/tauri.macos.conf.json --bundles app
+        working-directory: apps/desktop
+        env:
+          AVELLO_API_ORIGIN: ${{ vars.AVELLO_API_ORIGIN }}
+      # No release, artifact upload, signing secret or updater publication in this workflow.

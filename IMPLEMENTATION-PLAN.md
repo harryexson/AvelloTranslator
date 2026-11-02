@@ -1,3 +1,7 @@
+# Four-module architecture update — 2026-10-28
+
+The current desktop and Module 4 implementation plan is [docs/desktop/README.md](docs/desktop/README.md). Modules: (1) Face-to-Face Translation, (2) Live Phone and Video Calls, (3) Meetings and Conferences, (4) Live Video Conversations. Modules 2–4 remain disabled. Existing gateway/auth/billing are reused; shared WebRTC and the Developer Dashboard are missing services, not assumed integrations. The historical plan below remains for traceability.
+
 # Avello — production implementation plan
 
 Status: codebase inspected; production implementation blocked by missing provider credentials.
