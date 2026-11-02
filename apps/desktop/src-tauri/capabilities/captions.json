@@ -1,0 +1,14 @@
+{
+  "identifier": "captions",
+  "description": "Captions receive text events; native commands check the main window label.",
+  "windows": [
+    "captions",
+    "presentation"
+  ],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:window:allow-set-fullscreen",
+    "core:window:allow-close"
+  ]
+}

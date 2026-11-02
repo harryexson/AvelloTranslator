@@ -28,3 +28,8 @@ apps/api/data/
 apps/mobile/audit-report.json
 .vercel
 .neon
+
+# Desktop native build products
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/gen/
+apps/desktop/src-tauri/release.generated.json

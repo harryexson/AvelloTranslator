@@ -1,3 +1,4 @@
+import ModuleAvailability from './ModuleAvailability';
 import {BillingAccess,getSelectedAccess,submitAccountTurn} from './billingClient';
 import React, { useState, useEffect, useRef, useEffectEvent } from "react";
 import {
@@ -788,6 +789,7 @@ function AppContent() {
         {screen === "settings" ? (
           <ScrollView contentContainerStyle={s.content}>
             {header("Settings", settingsReturn)}
+            <ModuleAvailability />
             <Text style={s.hero}>Make it yours.</Text>
             <Button quiet title="Business account & subscription" onPress={() => setScreen('business')} />
             <Button quiet title="Personal account & subscription" onPress={() => setScreen('subscription')} />

@@ -23,7 +23,11 @@
     "device:api": "node scripts/start-device-test.mjs",
     "preview:api": "node --use-system-ca scripts/start-preview-api.mjs",
     "test:billing": "node --test --test-concurrency=1 scripts/billing.test.mjs",
-    "test:audio": "node --test scripts/audio.test.mjs"
+    "test:audio": "node --test scripts/audio.test.mjs",
+    "desktop:dev": "npm --prefix apps/desktop run tauri -- dev",
+    "desktop:build": "npm --prefix apps/desktop run tauri -- build",
+    "desktop:check": "npm --prefix apps/desktop run build",
+    "test:desktop": "npm --prefix apps/desktop test && node --test scripts/modules.test.mjs"
   },
   "license": "ISC",
   "type": "commonjs",

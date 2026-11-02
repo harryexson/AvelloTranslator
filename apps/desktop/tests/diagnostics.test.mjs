@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {recordDiagnostic,diagnosticsSnapshot,clearDiagnostics} from '../src/services/diagnostics.mjs';
+test('diagnostics reject arbitrary content and return bounded isolated snapshots',()=>{clearDiagnostics();recordDiagnostic('secret-token-or-transcript');for(let i=0;i<60;i++)recordDiagnostic('turn_completed');const snapshot=diagnosticsSnapshot();assert.equal(snapshot.events.length,50);assert.equal(snapshot.transmitted,false);assert.ok(snapshot.events.every(e=>e.code==='turn_completed'));snapshot.events[0].code='tampered';assert.equal(diagnosticsSnapshot().events[0].code,'turn_completed');clearDiagnostics();assert.equal(diagnosticsSnapshot().events.length,0);});

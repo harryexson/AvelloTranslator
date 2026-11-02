@@ -1,0 +1,176 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Avello four-module contracts",
+    "version": "0.1.0-draft",
+    "description": "Only GET /api/modules implemented. Session and dashboard mutations are design contracts on release hold."
+  },
+  "paths": {
+    "/api/modules": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Four module capability records; modules 2–4 disabled"
+          }
+        }
+      }
+    },
+    "/v1/media/sessions": {
+      "post": {
+        "x-implemented": false,
+        "description": "Authenticated billing member; exact module gate, country, tester group, plan, language pair/provider, rollout and infrastructure checks; atomic usage reservation before issuing expiring scoped WebRTC tokens.",
+        "responses": {
+          "201": {
+            "description": "Session with participant-bound media credentials"
+          },
+          "403": {
+            "description": "Not entitled or not in rollout"
+          },
+          "503": {
+            "description": "Release hold"
+          }
+        }
+      }
+    },
+    "/v1/media/sessions/{id}/invitations": {
+      "post": {
+        "x-implemented": false,
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "description": "Host-only, hashed single-use invitation bound to an authenticated participant, expiry and approved participant count.",
+        "responses": {
+          "201": {
+            "description": "Expiring invitation"
+          }
+        }
+      }
+    },
+    "/v1/developer/modules/{module}": {
+      "patch": {
+        "x-implemented": false,
+        "parameters": [
+          {
+            "name": "module",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            }
+          }
+        ],
+        "description": "Future privileged step-up authenticated, audited, expected-version change. Global kill switch overrides all grants; enabling requires signed release approval.",
+        "responses": {
+          "503": {
+            "description": "Control plane is not implemented; no mutation allowed"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ModuleControl": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "enabled",
+          "internalBeta",
+          "version"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "default": false
+          },
+          "internalBeta": {
+            "type": "boolean",
+            "default": false
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "countries": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "plans": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "testerGroups": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "languagePairs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "one-to-one",
+                "small-group",
+                "camera",
+                "microphone",
+                "captions",
+                "screen-sharing",
+                "transcripts",
+                "recording"
+              ]
+            }
+          },
+          "maxParticipants": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 8
+          },
+          "maxDurationSeconds": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 14400
+          },
+          "translationSecondsQuota": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "rolloutPercent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "emergencyShutdown": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      }
+    }
+  }
+}

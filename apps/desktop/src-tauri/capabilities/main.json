@@ -1,0 +1,10 @@
+{
+  "identifier": "main",
+  "description": "Main bundled UI only. No remote origins, filesystem, shell or generic HTTP capability.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:default"
+  ]
+}
