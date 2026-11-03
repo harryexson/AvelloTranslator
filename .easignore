@@ -1,0 +1,41 @@
+# Local secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.mobileprovision
+*.keystore
+*.jks
+
+# Dependencies and generated output
+node_modules/
+.expo/
+dist/
+coverage/
+.test-tools/
+.test-output/
+__pycache__/
+*.log
+android/local.properties
+ios/Pods/
+
+# Editor and OS files
+.DS_Store
+Thumbs.db
+apps/api/data/
+apps/mobile/audit-report.json
+.vercel
+.neon
+
+# Desktop native build products
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/gen/
+apps/desktop/src-tauri/release.generated.json
+
+.agents/
+.codex/
+.codex-remote-attachments/
+apps/desktop/
+.git/
