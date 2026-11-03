@@ -2,7 +2,7 @@
   "expo": {
     "name": "Avello",
     "slug": "avello",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "ios": {
@@ -10,7 +10,8 @@
       "bundleIdentifier": "com.avello.interpreter",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
-      }
+      },
+      "buildNumber": "4"
     },
     "android": {
       "package": "com.avello.interpreter",
@@ -18,7 +19,7 @@
         "android.permission.RECORD_AUDIO",
         "android.permission.MODIFY_AUDIO_SETTINGS"
       ],
-      "versionCode": 3
+      "versionCode": 4
     },
     "plugins": [
       [
