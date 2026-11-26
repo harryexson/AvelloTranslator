@@ -31,3 +31,10 @@ Prior-session evidence recorded in `docs/FUNCTIONAL_READINESS_2026-10-17.md` (si
 |---|---|
 | `npm test` | PASS 84/84 (65 + 15 release/entitlement + 4 release-schema PGlite) |
 All mocked/in-process tests; no hosted database, live provider or device involved.
+
+## Update — DB loader and usage reservation
+| Command | Result |
+|---|---|
+| `npm test` | PASS 99/99 (84 + 14 entitlement-db + 1 evaluator) |
+Mutation check: disabling the allowance check, the concurrency limit, the expiry sweep, or the entitlement verdict each made the new DB tests fail; originals restored and re-run green.
+Evidence type: in-process Postgres (PGlite) as `service_role` + fake-fetch HTTP tests. Not hosted Supabase; sequential, not parallel, concurrency.

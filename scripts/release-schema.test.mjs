@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 // SCHEMA test on in-process Postgres (PGlite); not a hosted-database test.
-const sql = (await readFile(new URL('../supabase/pending/avello_module_release.sql', import.meta.url), 'utf8')).replace(/revoke all on [^;]+;/g, '');
-const db = async () => { const d = new PGlite(); await d.exec(sql); return d; };
+const sql = (await readFile(new URL('../supabase/pending/avello_module_release.sql', import.meta.url), 'utf8'));
+const db = async () => { const d = new PGlite(); await d.exec('create role anon; create role authenticated; create role service_role bypassrls;'); await d.exec(sql); return d; };
 test('all four modules seed as DISABLED with kill switch off and no rollout', async () => {
   const d = await db();
   const r = await d.query('select module,stage,kill_switch,rollout_percent from public.module_config order by module');

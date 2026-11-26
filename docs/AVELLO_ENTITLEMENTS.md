@@ -1,6 +1,6 @@
 # Entitlements and module release control
 
-Status: **pure evaluation logic, staged schema and tests implemented. Not wired into any API route, not connected to the database, not applied to a hosted database.** Nothing in the running app calls it yet, so current production behaviour is unchanged.
+Status: **evaluation logic, database loader, session service and staged schema implemented and tested (mocked / in-process Postgres). Not wired into any API route and not applied to a hosted database.** Nothing in the running app calls it yet, so current production behaviour is unchanged. See `AVELLO_USAGE_METERING.md` for the reservation model.
 
 ## Module release stages (`release/modules.mjs`)
 Stages: DISABLED, DEVELOPMENT, INTERNAL_TESTING, BETA, RELEASE_CANDIDATE, PRODUCTION, SUSPENDED, per module. All four modules start DISABLED.
@@ -17,7 +17,8 @@ Stages: DISABLED, DEVELOPMENT, INTERNAL_TESTING, BETA, RELEASE_CANDIDATE, PRODUC
 - `publicMessage()` maps denials to user-safe text; internal codes are for server logs.
 
 ## Not done
-- No API integration, no DB loader, no atomic reservation or heartbeat (a check passing is not a reservation; callers must reserve usage in the same transaction before starting a session).
+- No API route calls `startSession`/`heartbeatSession`/`finishSession` yet. A verdict alone is not a reservation: `startSession` performs the check and the atomic reservation together.
+- Subscription verification must be refreshed within 24 h (same rule as `isEntitled`); `verification_stale` denies otherwise.
 - No administrator UI or audit-record writer for approvals (schema exists in `supabase/pending/avello_module_release.sql`: config, snapshot history for rollback, append-only approvals).
 - Business plan entitlements beyond Module 1, concurrency limits per plan, and participant limits are undefined until approved.
 - Schema checked on in-process Postgres only.

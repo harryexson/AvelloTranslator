@@ -182,3 +182,12 @@ test('a plan with no approved entitlement table gets nothing; free plan resolves
   free.language = { ...free.language, ctx: { ...free.language.ctx, plan: 'free' } };
   const r = run(free); assert.equal(r.allowed, true); assert.equal(r.grant.maxSeconds, 600);
 });
+
+test('verification older than 24h denies; ignoreChecks only removes the named checks', () => {
+  const stale = base({ subscription: { ...base().subscription, verifiedAt: '2026-11-24T12:00:00Z' } });
+  assert.ok(reasons(run(stale)).includes('verification_stale'));
+  assert.equal(run(base({ subscription: { ...base().subscription, verifiedAt: '2026-11-26T10:00:00Z' } })).allowed, true);
+  const exhausted = base({ usage: { usedSeconds: 3600, reservedSeconds: 0 }, concurrency: { active: 5 } });
+  assert.equal(evaluateEntitlement(exhausted, { now: NOW, ignoreChecks: ['usage', 'concurrency'] }).allowed, true);
+  assert.equal(evaluateEntitlement({ ...exhausted, providers: { eligibleCount: 0 } }, { now: NOW, ignoreChecks: ['usage', 'concurrency'] }).allowed, false);
+});

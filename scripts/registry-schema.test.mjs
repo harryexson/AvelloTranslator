@@ -4,8 +4,8 @@ import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 // Runs the staged migration on an in-process Postgres (PGlite). This is a SCHEMA test, not a hosted-database test.
 const sql = (await readFile(new URL('../supabase/pending/avello_language_registry.sql', import.meta.url), 'utf8'))
-  .replace(/revoke all on [^;]+;/g, ''); // anon/authenticated roles are Supabase-specific
-async function db() { const d = new PGlite(); await d.exec(sql); await d.exec("insert into public.language_registry(code,name) values ('en','English'),('sw','Swahili')"); return d; }
+  ; 
+async function db() { const d = new PGlite(); await d.exec('create role anon; create role authenticated; create role service_role bypassrls;'); await d.exec(sql); await d.exec("insert into public.language_registry(code,name) values ('en','English'),('sw','Swahili')"); return d; }
 const ins = (d, status, extra = '') => d.exec(`insert into public.language_directions(source,target,provider,model,status${extra ? ',' + extra.split('|')[0] : ''}) values ('en','sw','p','m','${status}'${extra ? ',' + extra.split('|')[1] : ''})`);
 test('registered directions are accepted; same-language and malformed tags are rejected', async () => {
   const d = await db(); await ins(d, 'registered');

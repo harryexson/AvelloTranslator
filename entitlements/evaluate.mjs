@@ -33,7 +33,7 @@ export function defaultPlanEntitlements(planId) {
  *  want        { module, feature?: 'premiumVoice'|'recording' }
  *  now, planEntitlements(planId) optional
  */
-export function evaluateEntitlement(input, { now = Date.now(), planEntitlements = defaultPlanEntitlements } = {}) {
+export function evaluateEntitlement(input, { now = Date.now(), planEntitlements = defaultPlanEntitlements, ignoreChecks = [] } = {}) {
   const denials = [];
   const no = (check, reason) => denials.push({ check, reason });
   const { identity, workspace, membership, subscription, want } = input;
@@ -63,6 +63,8 @@ export function evaluateEntitlement(input, { now = Date.now(), planEntitlements 
     if (!SERVICE_STATUSES.includes(subscription.status)) no('subscription', 'subscription_not_in_service');
     if (subscription.billingHold) no('subscription', 'billing_hold');
     if (!(Date.parse(subscription.periodEnd) > now)) no('subscription', 'period_ended');
+    // Store/Stripe state must have been verified recently (same 24h rule as billing/verification.mjs isEntitled).
+    if (subscription.verifiedAt && !(Date.parse(subscription.verifiedAt) > now - 24 * 3600 * 1000)) no('subscription', 'verification_stale');
   }
 
   // 4. plan entitlement for this module / feature
@@ -103,7 +105,9 @@ export function evaluateEntitlement(input, { now = Date.now(), planEntitlements 
     else if (input.concurrency.active >= ent.concurrentSessions) no('concurrency', 'concurrent_session_limit');
   }
 
-  if (denials.length) return { allowed: false, denials };
+  // `ignoreChecks` is for mid-session extension, where usage and concurrency are enforced atomically by the reservation functions.
+  const remaining = denials.filter((d) => !ignoreChecks.includes(d.check));
+  if (remaining.length) return { allowed: false, denials: remaining };
   return { allowed: true, denials: [], grant: { chargeTo: workspace.id, plan: plan.id, maxSeconds: remainingSeconds, entitlements: ent } };
 }
 

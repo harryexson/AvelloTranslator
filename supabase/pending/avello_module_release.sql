@@ -53,3 +53,4 @@ alter table public.module_config enable row level security;
 alter table public.module_config_history enable row level security;
 alter table public.module_release_approvals enable row level security;
 revoke all on public.module_config, public.module_config_history, public.module_release_approvals from anon, authenticated;
+grant all on public.module_config, public.module_config_history, public.module_release_approvals to service_role;

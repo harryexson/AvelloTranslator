@@ -59,3 +59,4 @@ alter table public.language_registry enable row level security;
 alter table public.language_directions enable row level security;
 alter table public.language_direction_history enable row level security;
 revoke all on public.language_registry, public.language_directions, public.language_direction_history from anon, authenticated;
+grant all on public.language_registry, public.language_directions, public.language_direction_history to service_role;
