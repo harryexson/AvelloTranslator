@@ -14,3 +14,14 @@ Environment: Linux sandbox (not the Windows/VS Code environment). No Neon/Supaba
 
 Category of evidence: all passing tests above are **mocked/unit/local** tests. Per directive §27 they are not proof of live-provider, sandbox-billing or device behaviour.
 Prior-session evidence recorded in `docs/FUNCTIONAL_READINESS_2026-10-17.md` (single live OpenAI observation: ~3.4 s translate+TTS, ~4.3 s transcribe+translate+TTS) is carried forward as unverified-by-me, single observation, not a latency guarantee.
+
+## Update — credential-free work session
+| Command | Result |
+|---|---|
+| `npm test` after adding gateway + registry tests | PASS 65/65 (45 baseline + 17 gateway + 4 registry-schema PGlite) |
+| `npm run build:web` | PASS (14 static files, 7 images) |
+| `npm audit --omit=dev --audit-level=high` (root) | PASS, 0 vulnerabilities |
+| `apps/mobile`: `npm ci`, `npm run typecheck`, `npm run lint` | PASS |
+| `apps/mobile`: `npm audit` | 18 advisories (3 high, 15 moderate); not remediated |
+| CI secret-scan command run locally | clean |
+| `.github/workflows/ci.yml` on GitHub Actions | NOT RUN (YAML parses locally only) |

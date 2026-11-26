@@ -6,5 +6,7 @@
 - Failed tests: none. Not run: mobile typecheck/lint, live/sandbox/device/browser tests.
 - Missing: credentials and decisions in `PRODUCTION_BLOCKERS.md`.
 - Next commands: `cd avellotranslator && git checkout audit/avello-production-remediation && npm ci && npm test`; then `npm --prefix apps/mobile ci && npm run typecheck`.
-- Highest-priority next work (no credentials needed): (1) add `.github/workflows/ci.yml`; (2) design `packages/gateway` adapter contract + language registry schema (additive migration, tested on an isolated DB branch); (3) module release-stage config with server enforcement; (4) re-run mobile `npm audit`.
+- Done since: CI workflow, gateway (`gateway/`), language registry (`registry/`, `supabase/pending/avello_language_registry.sql`), docs for both. 65/65 tests.
+- Next credential-free: (1) module release-stage config + min-client-version, enforced server-side, additive schema + tests; (2) wire gateway + registry into session start behind a flag; (3) entitlement intersection function (plan ∩ module ∩ language ∩ usage); (4) resolve mobile audit advisories compatibly; (5) check the CI run on GitHub.
+- (Superseded list follows) Highest-priority next work (no credentials needed): (1) add `.github/workflows/ci.yml`; (2) design `packages/gateway` adapter contract + language registry schema (additive migration, tested on an isolated DB branch); (3) module release-stage config with server enforcement; (4) re-run mobile `npm audit`.
 - Rule: do not apply migrations to hosted DBs or change live billing without explicit approval.
