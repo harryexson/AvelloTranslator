@@ -1,0 +1,16 @@
+# Baseline test results (Phase 0)
+
+Date: 2026-11-26 · Branch `audit/avello-production-remediation` off `codex/mobile-app` · Base commit `0b8ac0018faea8804ff4136478da2ac023e34efc` (shallow clone, depth 1) · Working tree clean at start.
+Environment: Linux sandbox (not the Windows/VS Code environment). No Neon/Supabase/Stripe/OpenAI/RevenueCat credentials present.
+
+| Command | Result |
+|---|---|
+| `npm ci` | OK (21 packages) |
+| `npm run check` (syntax check of app.js, server.mjs, check-environment.mjs) | PASS |
+| `npm test` (providers, business, billing, audio suites) | PASS 45/45, 0 fail, 0 skipped |
+| `npm audit --omit=dev` (root) | 0 vulnerabilities |
+| Mobile `npm ci`, `typecheck`, lint, Expo export | NOT RUN this session (heavy install; see tracker AV-012) |
+| Live-provider, sandbox-purchase, physical-device, browser tests | NOT RUN (credentials / devices / network unavailable) |
+
+Category of evidence: all passing tests above are **mocked/unit/local** tests. Per directive §27 they are not proof of live-provider, sandbox-billing or device behaviour.
+Prior-session evidence recorded in `docs/FUNCTIONAL_READINESS_2026-10-17.md` (single live OpenAI observation: ~3.4 s translate+TTS, ~4.3 s transcribe+translate+TTS) is carried forward as unverified-by-me, single observation, not a latency guarantee.
