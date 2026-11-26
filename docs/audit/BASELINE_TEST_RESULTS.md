@@ -38,3 +38,11 @@ All mocked/in-process tests; no hosted database, live provider or device involve
 | `npm test` | PASS 99/99 (84 + 14 entitlement-db + 1 evaluator) |
 Mutation check: disabling the allowance check, the concurrency limit, the expiry sweep, or the entitlement verdict each made the new DB tests fail; originals restored and re-run green.
 Evidence type: in-process Postgres (PGlite) as `service_role` + fake-fetch HTTP tests. Not hosted Supabase; sequential, not parallel, concurrency.
+
+## Update — route wiring, sweep, cost ledger, notifications, reconciliation, admin
+| Command | Result |
+|---|---|
+| `npm test` | PASS 113/113 (adds usage-ops + api-routes, incl. cron-sweep auth) |
+| `npm run build:web` | PASS |
+| secret-scan (local, CI pattern) | clean |
+Mutation-checked earlier for the reservation core. New SQL (sweep, cost, notifications, reconcile) and both HTTP handlers tested on PGlite with a fake Supabase-auth fetcher. Not deployed; migrations not applied to any hosted database.

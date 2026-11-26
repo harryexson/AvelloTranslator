@@ -10,6 +10,21 @@
     "api/billing.mjs": {
       "maxDuration": 120,
       "includeFiles": "node_modules/ffmpeg-static/ffmpeg"
+    },
+    "api/sessions.mjs": {
+      "maxDuration": 30
+    },
+    "api/admin.mjs": {
+      "maxDuration": 30
+    },
+    "api/cron-sweep.mjs": {
+      "maxDuration": 60
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/cron-sweep",
+      "schedule": "*/5 * * * *"
+    }
+  ]
 }

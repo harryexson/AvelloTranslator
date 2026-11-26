@@ -118,3 +118,96 @@ revoke all on function public.usage_session_settle(uuid,text,timestamptz,numeric
 -- settle is internal (called by the functions below, which run as the invoker), so the backend role needs execute; no end-user role does.
 grant execute on function public.usage_session_settle(uuid,text,timestamptz,numeric), public.usage_session_start(uuid,uuid,text,text,timestamptz,integer,integer,integer,integer),
  public.usage_session_heartbeat(uuid,uuid,integer,integer,integer), public.usage_session_finish(uuid,uuid,text,numeric), public.usage_active_sessions(uuid) to service_role;
+
+-- ---------------------------------------------------------------------------
+-- Operations: cross-account expiry sweep, cost ledger, usage-threshold notices, reconciliation.
+-- All additive. Service-role only. Still REVIEW ONLY; not applied to any hosted database.
+-- ---------------------------------------------------------------------------
+
+-- Background sweep: settle active sessions whose lease has lapsed, across ALL accounts, charging only up to
+-- the last heartbeat. Bounded by max_rows so a scheduled call stays cheap. Returns how many it settled.
+create function public.usage_sweep_expired(max_rows integer default 500) returns integer
+language plpgsql security invoker set search_path='' as $$
+declare s record; n integer := 0;
+begin
+ if max_rows < 1 or max_rows > 10000 then raise exception 'Invalid sweep bound'; end if;
+ for s in select id, account_id, last_heartbeat_at from public.usage_sessions
+   where status = 'active' and expires_at <= now() order by expires_at limit max_rows loop
+  perform 1 from public.billing_accounts where id = s.account_id for update;   -- same lock the settle path takes
+  perform public.usage_session_settle(s.id, 'expired', s.last_heartbeat_at);
+  n := n + 1;
+ end loop;
+ return n;
+end $$;
+
+-- Cost ledger: one row per settled session's provider work. Amounts are integer micro-USD (1e-6 USD) to stay exact.
+-- Avello never fabricates provider prices: est_cost_micros is computed by the application from a configured rate
+-- table and is 0 with rated=false when no rate is known.
+create table public.usage_cost_ledger (
+ id bigint generated always as identity primary key,
+ account_id uuid not null references public.billing_accounts(id) on delete cascade,
+ session_id uuid references public.usage_sessions(id) on delete set null,
+ module text not null,
+ provider text not null,
+ model text not null,
+ source_language text,
+ target_language text,
+ billable_seconds integer not null default 0 check (billable_seconds >= 0),
+ provider_seconds numeric check (provider_seconds is null or provider_seconds >= 0),
+ est_cost_micros bigint not null default 0 check (est_cost_micros >= 0),
+ rated boolean not null default false,
+ period_start timestamptz not null,
+ created_at timestamptz not null default now()
+);
+create index usage_cost_ledger_rollup on public.usage_cost_ledger (account_id, period_start);
+create index usage_cost_ledger_provider on public.usage_cost_ledger (provider, model, period_start);
+
+create function public.usage_record_cost(account uuid, session_id uuid, module_name text, provider_name text, model_name text,
+  src text, tgt text, billable integer, provider_duration numeric, cost_micros bigint, is_rated boolean, window_start timestamptz) returns bigint
+language plpgsql security invoker set search_path='' as $$
+declare new_id bigint;
+begin
+ if billable < 0 or cost_micros < 0 then raise exception 'Invalid cost entry'; end if;
+ insert into public.usage_cost_ledger(account_id, session_id, module, provider, model, source_language, target_language, billable_seconds, provider_seconds, est_cost_micros, rated, period_start)
+  values (account, session_id, module_name, provider_name, model_name, src, tgt, billable, provider_duration, cost_micros, is_rated, window_start)
+  returning id into new_id;
+ return new_id;
+end $$;
+
+-- Usage-threshold notices: record each percent threshold crossed once per account+period. Insert-once semantics
+-- make "did we already notify?" idempotent. Actual delivery (push/email) is a separate, provider-blocked step.
+create table public.usage_notifications (
+ account_id uuid not null references public.billing_accounts(id) on delete cascade,
+ period_start timestamptz not null,
+ threshold integer not null check (threshold in (75, 90, 100)),
+ created_at timestamptz not null default now(),
+ delivered_at timestamptz,
+ primary key (account_id, period_start, threshold)
+);
+create function public.usage_mark_notification(account uuid, window_start timestamptz, pct integer) returns boolean
+language plpgsql security invoker set search_path='' as $$
+begin
+ if pct not in (75, 90, 100) then raise exception 'Invalid threshold'; end if;
+ insert into public.usage_notifications(account_id, period_start, threshold) values (account, window_start, pct) on conflict do nothing;
+ return found;    -- true only when this crossing was newly recorded
+end $$;
+
+-- Reconciliation: for one account+period, compare the authoritative billing_usage.used_seconds against the sum of
+-- settled session consumption plus the legacy per-turn ledger, and surface any drift for review.
+create function public.usage_reconcile(account uuid, window_start timestamptz) returns jsonb
+language sql stable security invoker set search_path='' as $$
+ select jsonb_build_object(
+  'account', account, 'period_start', window_start,
+  'billing_used_seconds', coalesce((select used_seconds from public.billing_usage where account_id = account and period_start = window_start), 0),
+  'billing_reserved_seconds', coalesce((select reserved_seconds from public.billing_usage where account_id = account and period_start = window_start), 0),
+  'session_consumed_seconds', coalesce((select sum(consumed_seconds) from public.usage_sessions where account_id = account and period_start = window_start and status <> 'active'), 0),
+  'session_active_count', coalesce((select count(*) from public.usage_sessions where account_id = account and period_start = window_start and status = 'active'), 0),
+  'ledger_customer_seconds', coalesce((select sum(customer_seconds) from public.billing_usage_ledger where account_id = account and period_start = window_start and status = 'completed'), 0)
+ );
+$$;
+
+revoke all on function public.usage_sweep_expired(integer), public.usage_record_cost(uuid,uuid,text,text,text,text,text,integer,numeric,bigint,boolean,timestamptz),
+ public.usage_mark_notification(uuid,timestamptz,integer), public.usage_reconcile(uuid,timestamptz) from public, anon, authenticated;
+grant execute on function public.usage_sweep_expired(integer), public.usage_record_cost(uuid,uuid,text,text,text,text,text,integer,numeric,bigint,boolean,timestamptz),
+ public.usage_mark_notification(uuid,timestamptz,integer), public.usage_reconcile(uuid,timestamptz) to service_role;
+grant all on public.usage_cost_ledger, public.usage_notifications to service_role;

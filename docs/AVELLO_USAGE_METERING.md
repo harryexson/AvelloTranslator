@@ -18,6 +18,14 @@ Account, membership, subscription, month-window usage, active session count, mod
 2. Chunk size (60 s), lease (30 s) and the 120-sessions-per-hour cap are defaults, not approved values.
 3. Whether a session that was running when the month rolled over charges the old or new window (currently the window it started in).
 
-## Not done
+## Now implemented (this iteration)
+- **Route**: `POST /api/sessions` (start/heartbeat/finish) behind `AVELLO_SESSIONS_ENABLED`; see `docs/AVELLO_API_CONTRACTS.md`.
+- **Scheduled sweep**: `usage_sweep_expired` + `/api/cron-sweep` (Vercel Cron, 5-min) + `scripts/sweep-sessions.mjs` settle abandoned sessions across accounts.
+- **Cost ledger**: `usage_cost_ledger` + `billing/cost.mjs` record per-session provider cost in integer micro-USD from a configured rate table (0/`rated:false` when unknown; no real prices shipped).
+- **Usage notifications**: 75/90/100% crossings recorded once per account+period (`usage_notifications`, `entitlements/notifications.mjs`); delivery still needs a push/email provider.
+- **Reconciliation**: `usage_reconcile` + `reconcilePeriod` compare `billing_usage` against settled sessions and the legacy ledger and report drift.
+- **Admin control plane**: `POST /api/admin` for stages/gates/kill-switch/rollout/targeting with append-only approval records.
+
+## Still not done
 - A scheduled sweep to settle abandoned sessions; the cost ledger (per provider/model/language/module); usage notifications at 75/90/100%; reconciliation against billing periods; true multi-connection concurrency testing (PGlite is a single connection, so the row-lock behaviour is verified by construction and by sequential tests, not by parallel load).
 - Tests simulate elapsed time by moving timestamps; real-time heartbeat behaviour has not been observed.

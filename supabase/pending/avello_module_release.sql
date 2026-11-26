@@ -49,8 +49,44 @@ create table public.module_release_approvals (
 );
 create trigger module_release_approvals_immutable before update or delete on public.module_release_approvals for each row execute function public.release_append_only();
 insert into public.module_config(module) values ('face_to_face'),('phone_voip'),('meetings'),('video');
+-- Admin apply: overwrite all mutable columns of one module from a validated config object (camelCase JSON the
+-- application produced via release/modules.mjs). Sets app.admin_id so the history trigger records who changed it.
+create function public.module_admin_apply(p_module text, p jsonb, p_admin text) returns jsonb
+language plpgsql security invoker set search_path='' as $$
+declare r public.module_config;
+begin
+ if p_admin is null or p_admin = '' then raise exception 'An administrator identity is required'; end if;
+ perform set_config('app.admin_id', p_admin, true);
+ update public.module_config set
+  stage = p->>'stage',
+  suspended_from = nullif(p->>'suspendedFrom', ''),
+  kill_switch = coalesce((p->>'killSwitch')::boolean, false),
+  rollout_percent = coalesce((p->>'rolloutPercent')::integer, 0),
+  testers = coalesce((select array(select jsonb_array_elements_text(p->'testers'))), '{}'),
+  platforms = coalesce((select array(select jsonb_array_elements_text(p->'platforms'))), '{}'),
+  min_client_version = coalesce(p->'minClientVersion', '{}'::jsonb),
+  countries = coalesce((select array(select jsonb_array_elements_text(p->'countries'))), '{}'),
+  gates = coalesce(p->'gates', '{}'::jsonb),
+  approved_by = nullif(p->>'approvedBy', '')
+
+  where module = p_module returning * into r;
+ if r.module is null then raise exception 'Unknown module'; end if;
+ return to_jsonb(r);
+end $$;
+
+create function public.module_record_approval(p_module text, p_to_stage text, p_admin text, p_gates jsonb, p_note text) returns bigint
+language plpgsql security invoker set search_path='' as $$
+declare new_id bigint;
+begin
+ insert into public.module_release_approvals(module, to_stage, approved_by, gate_snapshot, note)
+  values (p_module, p_to_stage, p_admin, coalesce(p_gates, '{}'::jsonb), p_note) returning id into new_id;
+ return new_id;
+end $$;
+
 alter table public.module_config enable row level security;
 alter table public.module_config_history enable row level security;
 alter table public.module_release_approvals enable row level security;
 revoke all on public.module_config, public.module_config_history, public.module_release_approvals from anon, authenticated;
+revoke all on function public.module_admin_apply(text,jsonb,text), public.module_record_approval(text,text,text,jsonb,text) from public, anon, authenticated;
+grant execute on function public.module_admin_apply(text,jsonb,text), public.module_record_approval(text,text,text,jsonb,text) to service_role;
 grant all on public.module_config, public.module_config_history, public.module_release_approvals to service_role;
