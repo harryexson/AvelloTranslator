@@ -25,3 +25,9 @@ Prior-session evidence recorded in `docs/FUNCTIONAL_READINESS_2026-10-17.md` (si
 | `apps/mobile`: `npm audit` | 18 advisories (3 high, 15 moderate); not remediated |
 | CI secret-scan command run locally | clean |
 | `.github/workflows/ci.yml` on GitHub Actions | NOT RUN (YAML parses locally only) |
+
+## Update — release stages and entitlements
+| Command | Result |
+|---|---|
+| `npm test` | PASS 84/84 (65 + 15 release/entitlement + 4 release-schema PGlite) |
+All mocked/in-process tests; no hosted database, live provider or device involved.

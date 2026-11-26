@@ -10,7 +10,7 @@ Severity P0–P3; status per directive §3. "Actual remediation" is empty becaus
 | AV-004 | P1 | Language registry | `business/catalog.mjs` | Flat code list, no direction/provider/certification | Registry with lifecycle and server enforcement (§12) | Additive table + module + enforcement in session start | PARTIAL — registry logic + staged additive schema built and tested (mocked / PGlite only). Not applied to a hosted DB; not wired to session start; no admin UI. |
 | AV-005 | P1 | Modules 2–4 | none | No implementation | Implemented, internally testable, prod-disabled | Needs infra decisions (LiveKit, telephony) — see blockers | MISSING |
 | AV-006 | P1 | Desktop | none | No Tauri app | Tauri 2 app + CI | Scaffold after Module 1 contract stable | MISSING |
-| AV-007 | P1 | Release control | none | No stages, kill switch, min-client-version | Server-controlled stages (§29) | Additive `module_config` + approval records | MISSING |
+| AV-007 | P1 | Release control | none | No stages, kill switch, min-client-version | Server-controlled stages (§29) | Additive `module_config` + approval records | PARTIAL — stages, kill switch, gates, rollout, min client version and approval rules implemented and tested (`release/`, 11 mocked tests) with staged schema (PGlite-tested). Not wired to the API or admin UI; not applied to a hosted DB. |
 | AV-008 | P1 | Billing | `supabase/pending/avello_monetization.sql` | Unapplied, review-only; plans `proposed` | Applied to staging, tested, approved | Apply on an isolated Supabase/Neon branch with tests; no prod | PARTIAL |
 | AV-009 | P1 | Billing | `api/billing.mjs` | Stripe/RevenueCat flows never run against sandbox | Sandbox purchase/renewal/refund evidence | Needs sandbox credentials | NOT TESTED |
 | AV-010 | P2 | Pricing | `billing/catalog.mjs` | Personal values match directive reference ($5.99/12.99/24.99; 10/60/180/360). Live pages unreachable; business annual prices are null | Parity report vs live pages and Stripe | Generate parity report once live access available; do not invent annual business prices | PARTIAL |
@@ -19,3 +19,5 @@ Severity P0–P3; status per directive §3. "Actual remediation" is empty becaus
 | AV-013 | P2 | Ops | repo | No logging/metrics/alerts, no backup/rollback docs | §25 | Add structured logger, health/readiness, runbooks | MISSING |
 | AV-014 | P2 | Security | `server.mjs` rate limit | In-memory per-IP limiter on session creation only; resets on restart/instance | Shared limiter on all costly endpoints | Move to durable limiter | PARTIAL |
 | AV-015 | P3 | Docs | `docs/` | 4 docs vs ~20 required | §32 | Write alongside code | PARTIAL |
+
+| AV-016 | P1 | Entitlements | `entitlements/evaluate.mjs` | No server entitlement intersection existed | Single server-authoritative check (§16) | Implemented as pure function + 8 mocked tests; needs DB loader, atomic usage reservation, API wiring | PARTIAL |
