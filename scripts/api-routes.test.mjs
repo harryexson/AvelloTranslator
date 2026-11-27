@@ -149,15 +149,43 @@ test('admin route: ops actions (sweep, reconcile) run and admin-apply records th
   assert.equal(rec.status, 200); assert.equal(rec.json.report.balanced, true);
 });
 
-test('cron sweep: requires the cron secret and the sessions flag', async () => {
+test('cron sweep: accepts Vercel-native CRON_SECRET and AVELLO_CRON_SECRET; rejects otherwise', async () => {
   const { createCronSweepHandler } = await import('../api/cron-sweep.mjs');
   const w = await world();
-  const base = { SUPABASE_URL: 'https://db.invalid', SUPABASE_SERVICE_ROLE_KEY: 'svc', AVELLO_CRON_SECRET: 's3cret', AVELLO_SESSIONS_ENABLED: '1' };
-  const run = (env, headers) => { const h = createCronSweepHandler({ environment: env, storeFactory: () => w.store });
+  const run = (env, headers) => { const h = createCronSweepHandler({ environment: { SUPABASE_URL: 'https://db.invalid', SUPABASE_SERVICE_ROLE_KEY: 'svc', AVELLO_SESSIONS_ENABLED: '1', ...env }, storeFactory: () => w.store });
     return call(h, { method: 'GET', url: '/api/cron-sweep', headers }); };
-  assert.equal((await run({ ...base, AVELLO_SESSIONS_ENABLED: '0' }, { authorization: 'Bearer s3cret' })).status, 503);
-  assert.equal((await run(base, {})).status, 401);
-  assert.equal((await run(base, { authorization: 'Bearer wrong' })).status, 401);
-  const ok = await run(base, { authorization: 'Bearer s3cret' });
-  assert.equal(ok.status, 200); assert.equal(ok.json.settled, 0);
+  // Vercel sends `Authorization: Bearer <CRON_SECRET>` automatically when CRON_SECRET is set.
+  assert.equal((await run({ CRON_SECRET: 'vercel-secret' }, { authorization: 'Bearer vercel-secret' })).status, 200);
+  assert.equal((await run({ AVELLO_CRON_SECRET: 's3cret' }, { authorization: 'Bearer s3cret' })).status, 200);
+  assert.equal((await run({ CRON_SECRET: 'vercel-secret', AVELLO_SESSIONS_ENABLED: '0' }, { authorization: 'Bearer vercel-secret' })).status, 503);
+  assert.equal((await run({ CRON_SECRET: 'vercel-secret' }, {})).status, 401);
+  assert.equal((await run({ CRON_SECRET: 'vercel-secret' }, { authorization: 'Bearer wrong' })).status, 401);
+  assert.equal((await run({}, { authorization: 'Bearer ' })).status, 401); // no secret configured at all
+});
+
+test('cron sweep: end-to-end settles a real lapsed session through the handler', async () => {
+  const { createCronSweepHandler } = await import('../api/cron-sweep.mjs');
+  const { startSession } = await import('../entitlements/sessions.mjs');
+  const w = await world();
+  // Start a real session on the live (PRODUCTION) face_to_face module, then let its lease lapse.
+  const s = await startSession(w.store, { accountId: w.acct, userId: A, module: 'face_to_face', source: 'en', target: 'sw', mode: 'cascade', platform: 'android', clientVersion: '1.2.0', country: 'US', audience: 'public', providersEligible: 1, requestId: randomUUID() }, { billing: { enabled: false, env: 'sandbox' } });
+  assert.ok(s.ok);
+  await w.db.query(`update public.usage_sessions set started_at=now()-interval '40 seconds', last_heartbeat_at=now()-interval '15 seconds', expires_at=now()-interval '5 seconds' where id=$1`, [s.sessionId]);
+  const h = createCronSweepHandler({ environment: { AVELLO_SESSIONS_ENABLED: '1', CRON_SECRET: 'vercel-secret' }, storeFactory: () => w.store });
+  const r = await call(h, { method: 'GET', url: '/api/cron-sweep', headers: { authorization: 'Bearer vercel-secret' } });
+  assert.equal(r.status, 200); assert.equal(r.json.settled, 1);
+  const row = (await w.db.query('select status,consumed_seconds from public.usage_sessions where id=$1', [s.sessionId])).rows[0];
+  assert.equal(row.status, 'expired'); assert.ok(row.consumed_seconds >= 25 && row.consumed_seconds <= 26);
+  assert.equal((await w.db.query('select reserved_seconds from public.billing_usage where account_id=$1', [w.acct])).rows[0].reserved_seconds, 0);
+});
+
+test('vercel.json cron is configured: valid 5-field schedule and path maps to an existing function file', async () => {
+  const { readFile, access } = await import('node:fs/promises');
+  const v = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
+  assert.ok(Array.isArray(v.crons) && v.crons.length >= 1, 'crons[] present');
+  const cron = v.crons.find((c) => c.path === '/api/cron-sweep');
+  assert.ok(cron, '/api/cron-sweep cron present');
+  assert.match(cron.schedule, /^(\S+\s+){4}\S+$/, 'five-field cron schedule');
+  assert.ok(Object.prototype.hasOwnProperty.call(v.functions, 'api/cron-sweep.mjs'), 'function registered');
+  await access(new URL('../api/cron-sweep.mjs', import.meta.url)); // throws if the file is missing
 });
