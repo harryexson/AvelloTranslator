@@ -87,9 +87,23 @@ function AppContent() {
   const [status, setStatus] = useState("Ready when you are");
   const [error, setError] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
-  const [history, setHistory] = useState<
+  const historyKey=billingAccess?.account.kind==='consumer'?`history.${billingAccess.account.id}`:null;
+  const activeHistoryKey=useRef(historyKey);activeHistoryKey.current=historyKey;
+  const [historyScope,setHistoryScope]=useState<string|null>(null);
+  const [storedHistory, setHistory] = useState<
     { id: string; date: string; pair: string[]; turns: Turn[] }[]
   >([]);
+  const history=historyKey&&historyScope===historyKey?storedHistory:[];
+  useEffect(()=>{
+    let cancelled=false;
+    setHistory([]);setHistoryScope(null);
+    if(historyKey)void vault.get(historyKey).then(saved=>{
+      if(cancelled)return;
+      const parsed=saved?JSON.parse(saved):[];
+      setHistory(Array.isArray(parsed)?parsed:[]);setHistoryScope(historyKey);
+    }).catch(()=>{if(!cancelled)setError('Saved conversations could not be loaded.');});
+    return()=>{cancelled=true;};
+  },[historyKey]);
   const [auto, setAuto] = useState(false);
   const [flip, setFlip] = useState(true);
   const [hold, setHold] = useState(false);
@@ -137,12 +151,7 @@ function AppContent() {
       }
       if (!__DEV__ && !localPreview) await vault.remove("token");
       if(localPreview){try{const session=await request("http://127.0.0.1:8787","/local-session",{});setToken(session.token);setConnected(true);}catch{setError("Start the local speech service, then tap to speak to reconnect.");}}
-      const saved = await vault.get("history");
-      if (saved) {
-        try {
-          setHistory(JSON.parse(saved));
-        } catch {}
-      }
+      // Legacy device-wide history has no verified owner; never expose it to a signed-in account.
     })().catch(() => setError("Device storage is unavailable."));
     return () => {
       controller.current?.abort();
@@ -187,7 +196,7 @@ function AppContent() {
     }
     if(!connected || !token){
       if(localDeviceTest){await provisionDeviceSession();return;}
-      setStatus("Connection needed");throw Error("Connect the Avello test service in Settings before speaking. The tester access code is in your local .env file; it is different from your OpenAI key.");
+      setStatus("Connection needed");throw Error("Connect the Speakira test service in Settings before speaking. The tester access code is in your local .env file; it is different from your OpenAI key.");
     }
     // Session validity and reachability are checked by the turn request itself.
     // A separate /usage request here added a full network round-trip before
@@ -203,7 +212,7 @@ function AppContent() {
     }catch(e){
       setStatus("Connection needed");
       const message=e instanceof ApiError
-        ? `Avello’s local API responded (${e.status}): ${e.message}`
+        ? `Speakira’s local API responded (${e.status}): ${e.message}`
         : `No response from ${base} (${(e as Error).message}). Keep your phone and computer on the same Wi-Fi, turn off VPN/guest Wi-Fi, and allow Node.js through Windows Firewall on Private networks.`;
       setError(message);
       throw Error(message);
@@ -431,6 +440,8 @@ function AppContent() {
   async function save() {
     if (!turns.length) return;
     if(billingAccess?.account.kind==='business'){setError("Business visitor conversations stay on this screen and are cleared for the next visitor.");return;}
+    const key=historyKey;
+    if(!key||historyScope!==key){setError('Select your personal workspace and wait for its saved conversations to load.');return;}
     const item = {
       id: String(Date.now()),
       date: new Date().toLocaleString(),
@@ -445,7 +456,8 @@ function AppContent() {
       );
       return;
     }
-    await vault.set("history", encoded);
+    await vault.set(key, encoded);
+    if(activeHistoryKey.current!==key)return;
     setHistory(next);
     setStatus("Transcript saved on this phone");setSheet(null);
   }
@@ -463,7 +475,7 @@ function AppContent() {
         <Text style={s.back}>‹</Text>
       </Pressable>
       <Text style={s.smallTitle}>{title}</Text>
-      <Text style={s.logoSmall}>avello</Text>
+      <Text style={s.logoSmall}>speakira</Text>
     </View>
   );
   return (
@@ -476,8 +488,8 @@ function AppContent() {
             colors={["#EEE9FF", "#FFFFFF", "#FFF0E6"]}
             style={s.onboarding}
           >
-            <Text style={s.logo}>avello</Text>
-            <Image resizeMode="contain" source={step === 0 ? require('../../assets/avello-airport-help.jpg') : step === 2 ? require('../../assets/avello-front-desk.jpg') : step === 3 ? require('../../assets/avello-colleagues.jpg') : require('../../assets/avello-shared-journey.jpg')} style={s.onboardingPhoto} accessibilityLabel={step === 0 ? "A younger woman helping an elderly traveler communicate through Avello at an airport" : step === 2 ? "A warm welcome at reception" : step === 3 ? "Colleagues sharing a conversation around a tablet" : "Two women getting to know each other over one shared phone"} />
+            <Text style={s.logo}>speakira</Text>
+            <Image resizeMode="contain" source={step === 0 ? require('../../assets/speakira-airport-help.jpg') : step === 2 ? require('../../assets/speakira-front-desk.jpg') : step === 3 ? require('../../assets/speakira-colleagues.jpg') : require('../../assets/speakira-shared-journey.jpg')} style={s.onboardingPhoto} accessibilityLabel={step === 0 ? "A younger woman helping an elderly traveler communicate through Speakira at an airport" : step === 2 ? "A warm welcome at reception" : step === 3 ? "Colleagues sharing a conversation around a tablet" : "Two women getting to know each other over one shared phone"} />
             <Text style={s.eyebrow}>ONE PHONE. TWO PEOPLE.</Text>
             <Text style={s.hero}>
               {
@@ -496,7 +508,7 @@ function AppContent() {
                   "Break the language barrier, one real conversation at a time.",
                   "Choose your language. Tap your side and speak naturally.",
                   "Place the phone between you. Their side faces them.",
-                  "Avello reads the interpretation aloud. Take turns, or let Auto listen for the next voice.",
+                  "Speakira reads the interpretation aloud. Take turns, or let Auto listen for the next voice.",
                   "Voices are AI-generated. Audio and text are sent to our speech provider for processing. Interpretations can contain mistakes.",
                 ][step]
               }
@@ -536,7 +548,7 @@ function AppContent() {
         {screen === "home" ? (
           <ScrollView contentContainerStyle={s.content}>
             <View style={s.header}>
-              <Text style={s.logo}>avello</Text>
+              <Text style={s.logo}>speakira</Text>
               <Button
                 quiet
                 title="Settings"
@@ -547,7 +559,7 @@ function AppContent() {
             {billingAccess?<Text style={s.notice}>Using {billingAccess.account.name} · {billingAccess.account.kind==='business'?'Business shared device':'Personal account'}</Text>:null}
             <Text style={s.hero}>{"Strangers, until\nyou say hello."}</Text>
             <Text style={s.body}>Talk to anyone. Be understood.</Text>
-            <Image resizeMode="contain" source={require('../../assets/avello-shared-journey.jpg')} style={s.homePhoto} accessibilityLabel="Two women sharing a friendly café conversation with one phone" />
+            <Image resizeMode="contain" source={require('../../assets/speakira-shared-journey.jpg')} style={s.homePhoto} accessibilityLabel="Two women sharing a friendly café conversation with one phone" />
             <Text style={s.caption}>One conversation. One shared phone.</Text>
             <View style={s.row}>
               <Text style={s.smallTitle}>{language(pair[0]).name}</Text>
@@ -579,7 +591,7 @@ function AppContent() {
               onPress={() => setScreen("history")}
             />
             <Button quiet title="Personal plans & usage" onPress={() => setScreen('subscription')} />
-            <Button quiet title="Avello Business · Front-desk workspace" onPress={() => setScreen('business')} />
+            <Button quiet title="Speakira Business · Front-desk workspace" onPress={() => setScreen('business')} />
             <Text style={s.caption}>Real people. Real connection.</Text>
           </ScrollView>
         ) : null}
@@ -632,7 +644,7 @@ function AppContent() {
             </View>
             {mode === "Emergency" ? (
               <Text style={s.notice}>
-                For urgent help, contact local emergency services. Avello can
+                For urgent help, contact local emergency services. Speakira can
                 make mistakes and cannot replace a qualified interpreter.
               </Text>
             ) : null}
@@ -796,11 +808,11 @@ function AppContent() {
             {__DEV__ ? <>
             <Text style={s.title}>Test connection</Text>
             <Text style={s.body}>
-              {localDeviceTest ? "The local Expo Go service connects automatically on your private Wi-Fi. Your OpenAI key stays on the server." : "Enter your Avello backend address and tester access code. Your OpenAI key stays on the server."}
+              {localDeviceTest ? "The local Expo Go service connects automatically on your private Wi-Fi. Your OpenAI key stays on the server." : "Enter your Speakira backend address and tester access code. Your OpenAI key stays on the server."}
             </Text>
             <TextInput
               accessibilityLabel="Backend URL"
-              placeholder="https://your-avello-backend"
+              placeholder="https://your-speakira-backend"
               value={base}
               onChangeText={(v) => {
                 setBase(v);
@@ -840,7 +852,7 @@ function AppContent() {
             </Text>
             <Text style={s.body}>
               Recordings go to your configured backend and OpenAI for
-              processing. Avello deletes temporary device recordings after
+              processing. Speakira deletes temporary device recordings after
               sending. Live text and playback are kept temporarily in server
               memory; saved transcripts stay in this phone’s secure storage.
               Provider retention follows your OpenAI account’s data controls.
@@ -856,9 +868,10 @@ function AppContent() {
             />
             <Button
               quiet
-              title="Delete all saved conversations"
+              title="Delete this workspace’s saved conversations"
               onPress={() => {
-                void vault.remove("history").then(() => setHistory([]));
+                const key=historyKey;if(!key)return;
+                void vault.remove(key).then(() => {if(activeHistoryKey.current===key)setHistory([]);}).catch(()=>setError('Saved conversations could not be deleted.'));
               }}
             />
             <Button
@@ -924,10 +937,12 @@ function AppContent() {
                     quiet
                     title="Delete"
                     onPress={() => {
+                      const key=historyKey;if(!key)return;
                       const next = history.filter((x) => x.id !== h.id);
                       void vault
-                        .set("history", JSON.stringify(next))
-                        .then(() => setHistory(next));
+                        .set(key, JSON.stringify(next))
+                        .then(() => {if(activeHistoryKey.current===key)setHistory(next);})
+                        .catch(()=>setError('Saved conversation could not be deleted.'));
                     }}
                   />
                 </View>

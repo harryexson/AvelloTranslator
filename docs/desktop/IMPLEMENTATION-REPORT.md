@@ -1,4 +1,4 @@
-# Avello Desktop implementation and verification — October 29, 2026
+# Speakira Desktop implementation and verification — October 29, 2026
 
 ## Latest continuation (supersedes earlier prerequisite results below)
 
@@ -19,7 +19,7 @@ Desktop foundation is implemented in source and its React/TypeScript production 
 - Mobile: Expo, React Native and TypeScript in `apps/mobile`.
 - Backend: existing Node handlers in `api`, translation provider orchestration in `apps/api`, Neon identity and existing Stripe/RevenueCat billing and quota enforcement.
 - Shared contracts: billing catalogue/verification, business language codes and scenarios, and `packages/modules` capability registry/policy. Desktop language labels reuse the existing mobile catalogue.
-- An uncommitted desktop foundation already existed at the start of this continuation; it was preserved and extended on `codex/avello-desktop-foundation`.
+- An uncommitted desktop foundation already existed at the start of this continuation; it was preserved and extended on `codex/speakira-desktop-foundation`.
 - Node v24.14.0 and npm 11.21.1 available; WebView2 directory 156.0.4314.50 present. Rust/Cargo not found in PATH or the default user Cargo directory. `vswhere` found no matching C++ workload. Disk space recovered from roughly 173 MB to 2.4 GB before dependency installation; reserve substantially more space for native SDKs and Rust build output.
 
 ## Implemented source
@@ -54,12 +54,12 @@ The first frontend build exposed a missing Vite CSS type declaration; it was fix
 First install Rust (MSVC toolchain), Visual Studio Build Tools with Desktop development with C++ and Windows SDK, using the official prerequisites: https://v2.tauri.app/start/prerequisites/. Open a fresh PowerShell session afterward.
 
 ```powershell
-Set-Location 'C:\Users\harry\OneDrive\Documents\ChatGPT\Avello'
+Set-Location 'C:\Users\harry\OneDrive\Documents\ChatGPT\Speakira'
 npm --prefix apps/desktop ci
 npm run desktop:check
 npm run test:desktop
 # Replace this with an approved backend that serves the new /api/modules policy.
-$env:AVELLO_API_ORIGIN = 'https://YOUR-APPROVED-AVELLO-BACKEND'
+$env:AVELLO_API_ORIGIN = 'https://YOUR-APPROVED-SPEAKIRA-BACKEND'
 npm run desktop:dev
 # Local Windows installers; does not publish:
 npm --prefix apps/desktop run tauri -- build --bundles nsis,msi

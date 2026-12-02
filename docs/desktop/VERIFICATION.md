@@ -2,7 +2,7 @@
 
 Historical evidence below. Current results and the MSVC linker blocker are recorded in [IMPLEMENTATION-REPORT.md](IMPLEMENTATION-REPORT.md).
 
-Branch: codex/avello-desktop-foundation. No deployment, push, DB migration, live provider call or recording was performed.
+Branch: codex/speakira-desktop-foundation. No deployment, push, DB migration, live provider call or recording was performed.
 
 ## Actual command results
 - npm --prefix apps/desktop install --no-audit --no-fund: FAILED, ENOSPC while fetching Vite. No lockfile or installed desktop dependencies; do not claim a reproducible desktop build yet.

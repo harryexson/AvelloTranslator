@@ -1,4 +1,4 @@
-# Avello functional readiness — October 17, 2026
+# Speakira functional readiness — October 17, 2026
 
 Status: tested implementation, pending live account and billing configuration. This is not a production certification.
 
@@ -17,7 +17,7 @@ Status: tested implementation, pending live account and billing configuration. T
 - Isolated Edge browser checks passed: typed turns, fake-microphone MediaRecorder uploads, actual browser audio playback, organization selection, new-visitor clearing, quota recovery, viewer denial, tablet layout and existing landing images. Account/provider HTTP responses in these browser checks were mocked; these do not prove hosted billing works.
 - Live local OpenAI provider test passed: translation, synthesized speech, transcription and reverse translation. Measured text translation plus synthesis: about 3.4 seconds. Audio transcription plus reverse translation and synthesis: about 4.3 seconds. These are single test observations, not a latency guarantee or multilingual accuracy certification.
 - TypeScript, ESLint and static web build passed. Android and iOS JavaScript bundle export passed. Signed device builds are a separate validation step.
-- With explicit user authorization, the existing OpenAI key was copied into the linked Avello Vercel project's sensitive, server-only Preview environment. Production was not changed.
+- With explicit user authorization, the existing OpenAI key was copied into the linked Speakira Vercel project's sensitive, server-only Preview environment. Production was not changed.
 
 ## Required before live business testing
 
@@ -41,7 +41,7 @@ The OpenAI key alone cannot provide business authentication, subscriptions or cr
 ## Deployment record
 
 - GitHub implementation commit: 2def39f on codex/mobile-app.
-- Explicit Vercel Preview: https://avello-translator-31svfz5r8.vercel.app (Ready; includes a 29.73 MB billing function). Cloud decoder execution remains unverified until accounts are configured.
+- Explicit Vercel Preview: https://speakira-translator-31svfz5r8.vercel.app (Ready; includes a 29.73 MB billing function). Cloud decoder execution remains unverified until accounts are configured.
 - The existing Vercel Git integration treats codex/mobile-app as its production branch and automatically deployed the push. No production credentials or billing flags were added. A separate explicit Preview was created for the approved OpenAI key.
 - Android 0.1.1 / versionCode 3 EAS build finished: cf5a7178-89b0-4640-a08c-43f820dc1f6d. Installable APK: https://expo.dev/artifacts/eas/mY2z6hnYO56u8-gsqec74EDcl5BWu0m7IOBUvs6YN3k.apk . Build completion does not establish device microphone or hosted business acceptance testing.
-- Final web Preview: https://avello-translator-le18x7j8w.vercel.app (Ready). This also includes the browser 19-second recording cutoff, leaving headroom for the decoder's 20-second limit. The APK points to the preceding Preview with the same account/speech APIs.
+- Final web Preview: https://speakira-translator-le18x7j8w.vercel.app (Ready). This also includes the browser 19-second recording cutoff, leaving headroom for the decoder's 20-second limit. The APK points to the preceding Preview with the same account/speech APIs.

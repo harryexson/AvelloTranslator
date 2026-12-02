@@ -25,8 +25,8 @@ try {
     const hash = Buffer.from(await scrypt(password, salt, 64)).toString('hex');
     await client.query('INSERT INTO public.avello_users(id,email,password_hash,email_verified_at) VALUES($1,$2,$3,now())', [id, identity.email, `scrypt$${salt}$${hash}`]);
     for (const kind of ['consumer', 'business']) {
-      const title = kind === 'business' ? `Avello ${identity.type} QA` : `Avello ${identity.type} Personal`;
-      const accountName = kind === 'business' ? title : 'Avello Personal';
+      const title = kind === 'business' ? `Speakira ${identity.type} QA` : `Speakira ${identity.type} Personal`;
+      const accountName = kind === 'business' ? title : 'Speakira Personal';
       await client.query('SELECT public.billing_create_account($1,$2,$3,$4,$5,$6)', [id, kind, accountName, 'US', kind === 'business' ? 'hospitality' : null, identity.email]);
     }
     generated.push({ ...identity, password, id });

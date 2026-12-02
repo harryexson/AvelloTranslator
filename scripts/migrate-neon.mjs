@@ -18,7 +18,7 @@ try {
     await client.query('COMMIT');
     console.log(`Applied ${name}.`);
   }
-  console.log('Avello Neon schema is ready.');
+  console.log('Speakira Neon schema is ready.');
 } catch (error) {
   await client.query('ROLLBACK').catch(() => {});
   console.error(`Neon migration failed: ${error.message}`);

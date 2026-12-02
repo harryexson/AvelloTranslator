@@ -1,6 +1,6 @@
-# Avello subscription testing setup
+# Speakira subscription testing setup
 
-Avello uses Stripe Checkout in test mode for business subscriptions purchased on the website. Personal subscriptions use Apple and Google in-app purchases, with RevenueCat verifying store receipts. This guide configures sandbox purchases only. Keep `AVELLO_BILLING_ENABLED=0` until the provider credentials and approved bindings for the purchase path you are testing are in place.
+Speakira uses Stripe Checkout in test mode for business subscriptions purchased on the website. Personal subscriptions use Apple and Google in-app purchases, with RevenueCat verifying store receipts. This guide configures sandbox purchases only. Keep `AVELLO_BILLING_ENABLED=0` until the provider credentials and approved bindings for the purchase path you are testing are in place.
 
 ## Business subscriptions with Stripe test mode
 
@@ -24,7 +24,7 @@ Add approved bindings to `AVELLO_BILLING_PRODUCTS` as a compact JSON array. Repl
 
 ## Personal subscriptions with RevenueCat and store sandboxes
 
-1. Create the app records in App Store Connect and Google Play Console using Avello's existing bundle/application ID `com.avello.interpreter`. Public store release is not required for sandbox testing. Create matching monthly and annual subscription products on both stores and connect the apps and products to RevenueCat.
+1. Create the app records in App Store Connect and Google Play Console using Speakira's existing bundle/application ID `com.speakira.interpreter`. Public store release is not required for sandbox testing. Create matching monthly and annual subscription products on both stores and connect the apps and products to RevenueCat.
 2. Create a RevenueCat entitlement (for example `avello_personal`) and a `consumer` offering containing the six personal plan packages. Set the package product IDs to the exact store product IDs. Suggested prices from the current catalog are Plus `$5.99/month` or `$49.99/year`, Pro `$12.99/month` or `$99.99/year`, and Max `$24.99/month` or `$199.99/year`. Store product metadata is authoritative; confirm pricing before sale.
 3. Put the RevenueCat **Apple public SDK key** and **Google public SDK key** in `EXPO_PUBLIC_REVENUECAT_APPLE_KEY` and `EXPO_PUBLIC_REVENUECAT_GOOGLE_KEY` for the matching development build. Keep the RevenueCat **secret API key** in server-only `REVENUECAT_SECRET_API_KEY`. Set `EXPO_PUBLIC_REVENUECAT_CONSUMER_OFFERING=consumer`.
 4. In RevenueCat, configure the webhook to `https://avello.easytapgo.app/api/billing?action=revenuecat-webhook` and set the same long random authorization value in its Authorization header and the server-only `REVENUECAT_WEBHOOK_AUTHORIZATION` variable. The webhook invalidates cached subscription state; the server verifies the customer's current subscription with RevenueCat before restoring access.

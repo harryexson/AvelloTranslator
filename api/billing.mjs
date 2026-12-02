@@ -1,4 +1,5 @@
 import {normalizeAudio} from '../billing/audio.mjs';
+import {stripeEnvironmentReady} from '../billing/stripe-environment.mjs';
 import {OpenAIProvider,interpret} from '../apps/api/providers.mjs';
 import {languageCodes,scenarios} from '../business/catalog.mjs';
 import {randomUUID,createHash} from 'node:crypto';
@@ -18,6 +19,7 @@ export function createBillingHandler({environment:e=process.env,fetcher=fetch,no
   async function db(path,{method='GET',body}={}){try{return await store.db(path,{method,body});}catch(error){if(error.message?.includes('Interpretation allowance reached'))throw fail('Your monthly interpretation allowance is used up. Review your plan before starting another turn.',402);if(error.message?.includes('Request rate exceeded'))throw fail('Too many requests. Please pause before trying again.',429);if(error.status)throw error;throw fail('Billing data unavailable. Please retry; no access has been granted.',503);}}
   const rpc=async(name,body)=>{try{return await store.rpc(name,body);}catch(error){if(error.message?.includes('Interpretation allowance reached'))throw fail('Your monthly interpretation allowance is used up. Review your plan before starting another turn.',402);if(error.message?.includes('Request rate exceeded'))throw fail('Too many requests. Please pause before trying again.',429);if(error.status)throw error;throw fail('Billing data unavailable. Please retry; no access has been granted.',503);}};
   async function stripe(path,{method='GET',body,idempotencyKey}={}){
+    if(!stripeEnvironmentReady(e))throw fail('Stripe credentials do not match the billing environment. No payment request was sent.',503);
     if(!e.STRIPE_SECRET_KEY||!e.STRIPE_API_VERSION)throw fail('Business checkout is not configured.',503);
     const r=await fetcher('https://api.stripe.com/v1/'+path,{method,headers:{Authorization:`Bearer ${e.STRIPE_SECRET_KEY}`,'Stripe-Version':e.STRIPE_API_VERSION,...(body?{'Content-Type':'application/x-www-form-urlencoded'}:{}),...(idempotencyKey?{'Idempotency-Key':idempotencyKey}:{})},...(body?{body:new URLSearchParams(body).toString()}:{}),signal:AbortSignal.timeout(15000)});
     const data=await r.json();if(!r.ok)throw fail('The billing provider is unavailable. Please retry.',503);return data;
@@ -63,7 +65,18 @@ export function createBillingHandler({environment:e=process.env,fetcher=fetch,no
         const event=verifyStripeSignature(raw,req.headers['stripe-signature'],e.STRIPE_WEBHOOK_SECRET,now());
         let sid;if(event.type?.startsWith('customer.subscription.'))sid=event.data?.object?.id;
         else if(event.type==='checkout.session.completed')sid=event.data?.object?.subscription;
-        else if(event.type==='charge.refunded'){const charge=event.data?.object;if(typeof charge?.customer!=='string')throw fail('Refund requires billing review.',503);await db(`billing_subscriptions?customer_id=eq.${encodeURIComponent(charge.customer)}&channel=eq.stripe`,{method:'PATCH',body:{billing_hold:true,status:'revoked',verified_at:'1970-01-01T00:00:00Z'}});return send(200,{received:true,reviewRequired:true});}
+        else if(event.type==='charge.refunded'){
+          const charge=event.data?.object;
+          const environment=e.AVELLO_BILLING_ENV||'sandbox';
+          // Never revoke every organization owned by a customer. A refund must
+          // resolve to its specific subscription; ambiguous events retry for review.
+          if(typeof charge?.customer!=='string'||typeof charge?.invoice!=='string'||!charge.invoice.startsWith('in_')||charge.livemode!==(environment==='production'))throw fail('Refund requires subscription-specific billing review.',503);
+          const invoice=await stripe(`invoices/${encodeURIComponent(charge.invoice)}`);
+          const subscriptionId=invoice.parent?.subscription_details?.subscription||invoice.subscription;
+          if(invoice.id!==charge.invoice||invoice.customer!==charge.customer||invoice.livemode!==charge.livemode||typeof subscriptionId!=='string'||!subscriptionId.startsWith('sub_'))throw fail('Refund subscription could not be verified.',503);
+          await db(`billing_subscriptions?external_id=eq.${encodeURIComponent(subscriptionId)}&customer_id=eq.${encodeURIComponent(charge.customer)}&channel=eq.stripe&environment=eq.${environment}`,{method:'PATCH',body:{billing_hold:true,status:'revoked',verified_at:'1970-01-01T00:00:00Z'}});
+          return send(200,{received:true,reviewRequired:true});
+        }
         else return send(200,{received:true,ignored:true});
         if(typeof sid!=='string'||!sid.startsWith('sub_'))throw fail('Invalid subscription notification.');
         await saveStripe(await stripe(`subscriptions/${encodeURIComponent(sid)}`),event);return send(200,{received:true});

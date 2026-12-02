@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Avello four-module contracts",
+    "title": "Speakira four-module contracts",
     "version": "0.1.0-draft",
     "description": "Only GET /api/modules implemented. Session and dashboard mutations are design contracts on release hold."
   },

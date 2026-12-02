@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Avello",
+  "productName": "Speakira",
   "version": "0.1.0",
-  "identifier": "com.avello.desktop",
+  "identifier": "com.speakira.desktop",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://127.0.0.1:1420",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Avello — Closer",
+        "title": "Speakira — Closer",
         "width": 1280,
         "height": 850,
         "minWidth": 760,

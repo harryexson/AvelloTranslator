@@ -1,4 +1,4 @@
-name: Avello desktop validation (no publication)
+name: Speakira desktop validation (no publication)
 on:
   workflow_dispatch:
 permissions:

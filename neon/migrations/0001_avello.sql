@@ -1,4 +1,4 @@
--- Avello Neon Postgres schema. Apply with `npm run db:migrate` after setting DATABASE_URL.
+-- Speakira Neon Postgres schema. Apply with `npm run db:migrate` after setting DATABASE_URL.
 create table if not exists public.avello_users (
  id uuid primary key default gen_random_uuid(),
  email text not null unique check (email = lower(email)),

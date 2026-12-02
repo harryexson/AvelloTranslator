@@ -1,6 +1,6 @@
 # Four-module implementation checkpoint
 
-Branch: `feature/avello-four-modules`. This is development source, not a production release.
+Branch: `feature/speakira-four-modules`. This is development source, not a production release.
 
 ## Implemented
 

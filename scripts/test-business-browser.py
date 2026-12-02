@@ -94,7 +94,7 @@ with sync_playwright() as p:
     page.screenshot(path=str(OUTPUT / 'business-tablet.png'), full_page=True)
     page.goto('http://127.0.0.1:4173/')
     page.wait_for_load_state('networkidle')
-    for asset in ['avello-original-hero.jpg', 'avello-campus-shared-phone.jpg', 'avello-airport-help.jpg', 'avello-restaurant-order.jpg']:
+    for asset in ['speakira-original-hero.jpg', 'speakira-campus-shared-phone.jpg', 'speakira-airport-help.jpg', 'speakira-restaurant-order.jpg']:
         image = page.locator(f'img[src="assets/{asset}"]')
         image.scroll_into_view_if_needed()
         expect(image).to_be_visible()

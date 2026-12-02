@@ -39,7 +39,7 @@ export function apiErrorMessage(value:unknown,fallback:string):string{
  return fallback;
 }
 export async function request(base:string,path:string,body?:unknown,token?:string,signal?:AbortSignal,method='POST'){
- let url:URL;try{url=new URL(base);}catch{throw Error('Enter the Avello backend address in Settings.');}
+ let url:URL;try{url=new URL(base);}catch{throw Error('Enter the Speakira backend address in Settings.');}
  if(url.username||url.password||!['https:','http:'].includes(url.protocol))throw Error('Enter a valid backend address.');
  if(url.protocol!=='https:'&&!__DEV__)throw Error('A secure HTTPS backend address is required.');
  const abort=new AbortController();const timeout=setTimeout(()=>abort.abort(),120000);const cancel=()=>abort.abort();signal?.addEventListener('abort',cancel);if(signal?.aborted)abort.abort();

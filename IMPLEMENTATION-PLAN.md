@@ -2,14 +2,14 @@
 
 The current desktop and Module 4 implementation plan is [docs/desktop/README.md](docs/desktop/README.md). Modules: (1) Face-to-Face Translation, (2) Live Phone and Video Calls, (3) Meetings and Conferences, (4) Live Video Conversations. Modules 2–4 remain disabled. Existing gateway/auth/billing are reused; shared WebRTC and the Developer Dashboard are missing services, not assumed integrations. The historical plan below remains for traceability.
 
-# Avello — production implementation plan
+# Speakira — production implementation plan
 
 Status: codebase inspected; production implementation blocked by missing provider credentials.
 Date: October 10, 2026.
 Source of requirements: `PRODUCT-BRIEF.txt`, supplied by the user. This brief supersedes the earlier design-only scope.
-Brand: Avello, confirmed by the user on October 11, 2026. References to SpeakBridge in the original product brief describe Avello's requirements. Use Avello for all production branding, UI copy, and documentation.
+Brand: Speakira, confirmed by the user on October 11, 2026. References to SpeakBridge in the original product brief describe Speakira's requirements. Use Speakira for all production branding, UI copy, and documentation.
 
-Shared-device requirement confirmed October 11, 2026: each conversation uses **one phone shared by two people**, with one microphone and speaker, an oppositely oriented top speaker area, and automatic/manual turn-taking. iOS and Android are alternative devices on which to run Avello, not two endpoints required for a conversation. There is no second-phone pairing or remote-call workflow in the MVP. See `SERVICES-AND-ACCOUNTS.md` for provider/account requirements and credential verification.
+Shared-device requirement confirmed October 11, 2026: each conversation uses **one phone shared by two people**, with one microphone and speaker, an oppositely oriented top speaker area, and automatic/manual turn-taking. iOS and Android are alternative devices on which to run Speakira, not two endpoints required for a conversation. There is no second-phone pairing or remote-call workflow in the MVP. See `SERVICES-AND-ACCOUNTS.md` for provider/account requirements and credential verification.
 
 ## 1. Verified starting point
 

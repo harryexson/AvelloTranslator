@@ -107,7 +107,7 @@ export function createBusinessHandler({ fetcher = fetch, environment = env, prov
       if (action === 'interpret' && e.VERCEL_ENV === 'production') throw fail('Use the metered billing service for production interpretation.', 503);
       if (action !== 'interpret') throw fail('Unknown action.', 404);
       if (!workspace) throw fail('Create your company workspace first.', 403);
-      if (!subscription.active) throw fail('An active Avello Business Stripe trial or subscription is required. Choose a business plan on this website, then refresh access here.', 402);
+      if (!subscription.active) throw fail('An active Speakira Business Stripe trial or subscription is required. Choose a business plan on this website, then refresh access here.', 402);
       if (!e.OPENAI_API_KEY || !e.DATABASE_URL) throw fail('The business speech service is not connected yet.', 503);
       if (!Array.isArray(body.pair) || body.pair.length !== 2 || body.pair[0] === body.pair[1] || !body.pair.every(x => languageCodes.includes(x)) || ![...body.pair,'auto'].includes(body.source)) throw fail('Choose two different supported languages.');
       const hasText = typeof body.text === 'string' && Boolean(body.text.trim()) && body.text.length <= 4000;
@@ -124,7 +124,7 @@ export function createBusinessHandler({ fetcher = fetch, environment = env, prov
           .replace(/\bsk-[A-Za-z0-9_-]+\b/g, '[redacted key]')
           .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[redacted email]')
           .slice(0, 300);
-        console.error('Avello business API internal failure', {
+        console.error('Speakira business API internal failure', {
           action,
           method: req.method,
           name: typeof error.name === 'string' ? error.name.slice(0, 80) : 'Error',

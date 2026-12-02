@@ -1,3 +1,4 @@
+import {stripeEnvironmentReady} from './stripe-environment.mjs';
 /** @typedef {'free'|'plus'|'pro'|'max'|'business_starter'|'business_growth'|'business_scale'|'enterprise'} PlanId */
 /** @typedef {{id:PlanId,name:string,audience:'consumer'|'business',currency:'USD',prices:{monthly:number|null,annual:number|null},minutes:number|null,seats:number|null,locations:number|null,status:'proposed',effectiveAt:null,features:string[]}} Plan */
 const make = (id, name, audience, monthly, annual, minutes, seats, locations, features) => ({ id, name, audience, currency:'USD', prices:{monthly,annual}, minutes,seats,locations,status:'proposed',effectiveAt:null,features });
@@ -30,6 +31,7 @@ export function productBindings(environment) {
   return bindings;
 }
 export function businessStripeCheckoutReady(environment) {
+  if(!stripeEnvironmentReady(environment))return false;
   if(environment.AVELLO_BILLING_ENABLED!=='1'||!environment.STRIPE_SECRET_KEY||!environment.STRIPE_API_VERSION||!environment.STRIPE_WEBHOOK_SECRET||!environment.AVELLO_BUSINESS_ORIGIN?.startsWith('https://'))return false;
   const mode=environment.VERCEL_ENV==='production'?'production':(environment.AVELLO_BILLING_ENV||'sandbox');
   let bindings;try{bindings=productBindings(environment);}catch{return false;}

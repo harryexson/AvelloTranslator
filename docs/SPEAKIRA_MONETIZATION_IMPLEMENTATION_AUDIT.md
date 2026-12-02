@@ -1,4 +1,4 @@
-# Avello monetization implementation audit
+# Speakira monetization implementation audit
 
 **Superseded provider note (2026-10-19):** This audit documents the earlier Supabase proposal. Current APIs use Neon; see [BUSINESS-SETUP.md](../BUSINESS-SETUP.md) and `neon/migrations/0001_avello.sql`. The legacy Supabase SQL files are retained as historical material and are not used at runtime.
 
@@ -98,7 +98,7 @@ Real Apple/Google sandbox purchases, restore/account-switching, pending payments
 
 ## Mobile build status and owner steps
 
-Expo project: `exsonlogistics/avello`; bundle/package `com.avello.interpreter`; iOS tablet support enabled. Android preview APK build started with ID `3cfc1f6e-a0fe-4d92-a2d0-e96c00ece93b`. Final cloud status is recorded below. No store submission was requested by the build command.
+Expo project: `exsonlogistics/speakira`; bundle/package `com.speakira.interpreter`; iOS tablet support enabled. Android preview APK build started with ID `3cfc1f6e-a0fe-4d92-a2d0-e96c00ece93b`. Final cloud status is recorded below. No store submission was requested by the build command.
 
 iOS internal build is BLOCKED by missing suitable signing credentials/provisioning. Run `eas credentials --platform ios` or `eas build --platform ios --profile preview` interactively in `apps/mobile`, authenticate to the authorized Apple Developer team and register test devices. Do not paste Apple credentials or private signing files into chat. Complete Apple's encryption declaration based on the shipped implementation. TestFlight requires a store-distribution build and submission configuration; that was not performed.
 
@@ -139,8 +139,8 @@ These are critical/unverified gates, so the production decision remains **NO-GO*
 
 - `npm test`: **36/36 PASS**, exit 0, sequential execution (20 billing tests, 8 business tests, 8 provider tests).
 - `npm run typecheck`, `npm run lint --prefix apps/mobile`, `npm run build:web`, `npm run check`: PASS, exit 0.
-- `expo export --platform ios --platform android --output-dir D:\Avello-native-export-20261016 --max-workers 1`: PASS, exit 0; both native Hermes bundles and four image assets generated. This is a bundle export, not an iOS signed binary.
-- `node scripts/check-mobile-secrets.mjs D:\Avello-native-export-20261016` run with access to D:: PASS, exit 0, seven native artifact files scanned; configured OpenAI key absent.
+- `expo export --platform ios --platform android --output-dir D:\Speakira-native-export-20261016 --max-workers 1`: PASS, exit 0; both native Hermes bundles and four image assets generated. This is a bundle export, not an iOS signed binary.
+- `node scripts/check-mobile-secrets.mjs D:\Speakira-native-export-20261016` run with access to D:: PASS, exit 0, seven native artifact files scanned; configured OpenAI key absent.
 - Landing/business/billing asset references verified; all five original landing images preserved alongside the two added scenes.
 - Android preview build `3cfc1f6e-a0fe-4d92-a2d0-e96c00ece93b`: FINISHED. APK: https://expo.dev/artifacts/eas/MCA_vrCc8OXrMlUwHA_FWIwLYMc8HFulLqVCdxIpo3g.apk . This initial preview snapshot has no EAS public business/provider variables configured; it is not a live-billing test.
 - iOS installable binary: BLOCKED by internal signing/provisioning setup. No app store submission performed.
@@ -150,13 +150,13 @@ Production decision: **NO-GO**; the preview is suitable for reviewing the implem
 
 ## Published review preview
 
-GitHub implementation commit: 4c25f5f on codex/mobile-app. Vercel preview READY: https://avello-translator-fcj9297io.vercel.app ; plan portal: https://avello-translator-fcj9297io.vercel.app/billing.html . Expo preview profile now uses that public business URL. Server secrets are not embedded. A final Android build is requested with versionCode 2 so the latest profile/settings can be installed over the initial preview. iOS signing remains blocked.
+GitHub implementation commit: 4c25f5f on codex/mobile-app. Vercel preview READY: https://speakira-translator-fcj9297io.vercel.app ; plan portal: https://speakira-translator-fcj9297io.vercel.app/billing.html . Expo preview profile now uses that public business URL. Server secrets are not embedded. A final Android build is requested with versionCode 2 so the latest profile/settings can be installed over the initial preview. iOS signing remains blocked.
 
 ## Final mobile build artifact
 
-Android versionCode 2 build cfe73d5b-3686-448b-8802-0d4bb623e00d: FINISHED, built from commit 3865ac4 with the preview public business URL. Install APK: https://expo.dev/artifacts/eas/6BRpKLIFKMh6UgxqENXx8EB4cZ_R3dNB5y7wTbzHxIY.apk . Build details: https://expo.dev/accounts/exsonlogistics/projects/avello/builds/cfe73d5b-3686-448b-8802-0d4bb623e00d . This supersedes the initial APK above. It does not enable billing or complete the missing provider/metering setup. iOS signing remains BLOCKED.
+Android versionCode 2 build cfe73d5b-3686-448b-8802-0d4bb623e00d: FINISHED, built from commit 3865ac4 with the preview public business URL. Install APK: https://expo.dev/artifacts/eas/6BRpKLIFKMh6UgxqENXx8EB4cZ_R3dNB5y7wTbzHxIY.apk . Build details: https://expo.dev/accounts/exsonlogistics/projects/speakira/builds/cfe73d5b-3686-448b-8802-0d4bb623e00d . This supersedes the initial APK above. It does not enable billing or complete the missing provider/metering setup. iOS signing remains BLOCKED.
 
 Changed files are recorded in Git commit 4c25f5f (37 files), 3865ac4 (preview environment/build configuration) and this final audit update. Main groups: api/billing.mjs; billing catalogue/verification/metering; billing.html/js/css; pending Supabase SQL; SubscriptionAccount and mobile navigation/Metro/EAS configuration; landing/business screens and new image assets; billing tests and secret/configuration checks; this audit and implementation plan.
 # Provider update (2026-10-19)
 
-The historical Supabase implementation described below is superseded. Avello's current account and billing API uses Neon Postgres and the migration in `neon/migrations/0001_avello.sql`. The old SQL files remain as historical records and are not part of the active runtime.
+The historical Supabase implementation described below is superseded. Speakira's current account and billing API uses Neon Postgres and the migration in `neon/migrations/0001_avello.sql`. The old SQL files remain as historical records and are not part of the active runtime.

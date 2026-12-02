@@ -1,4 +1,4 @@
-# Avello: services, keys, and the shared-phone experience
+# Speakira: services, keys, and the shared-phone experience
 
 Updated October 11, 2026.
 
@@ -24,7 +24,7 @@ An ElevenLabs, Deepgram, Google Translation, or Azure Speech key is not required
 
 Save the key in the project `.env` file, after `OPENAI_API_KEY=`, and save the editor buffer to disk. Do not include angle brackets or place the key on a separate line. The file is excluded from Git.
 
-Android and iOS will both call the same authenticated Avello backend. The backend owns the provider credential. Do not copy the provider key into either app or an `EXPO_PUBLIC_*` setting. Production hosting will require adding the key to that backend's secret manager; saving a local file does not deploy it or install a system-wide secret.
+Android and iOS will both call the same authenticated Speakira backend. The backend owns the provider credential. Do not copy the provider key into either app or an `EXPO_PUBLIC_*` setting. Production hosting will require adding the key to that backend's secret manager; saving a local file does not deploy it or install a system-wide secret.
 
 Validate local persistence without exposing values:
 
@@ -54,7 +54,7 @@ Database connection strings, authentication signing keys and purchase-verificati
 
 ## Confirmed product behavior: two people, one phone
 
-- A single person opens Avello on one iPhone or Android phone.
+- A single person opens Speakira on one iPhone or Android phone.
 - Both people choose their languages on that same screen.
 - The top speaker area faces the person opposite the phone; the bottom area faces the phone owner.
 - Both voices use the same phone microphone. Translated responses play from that phone's speaker.

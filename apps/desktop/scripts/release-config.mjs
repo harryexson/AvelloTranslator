@@ -10,6 +10,6 @@ if(signed){
   if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash||!url.pathname.split('/').includes(channel))throw Error('Use an HTTPS updater manifest URL containing the exact channel path segment.');
   if(!process.env.TAURI_SIGNING_PRIVATE_KEY)throw Error('Supply TAURI_SIGNING_PRIVATE_KEY through your protected build environment.');
 }
-const config={identifier:`com.avello.desktop${channel==='production'?'':'.'+channel}`,productName:channel==='production'?'Avello':`Avello ${channel}`,bundle:{createUpdaterArtifacts:signed},...(signed?{plugins:{updater:{pubkey:key,endpoints:[endpoint]}}}:{})};
+const config={identifier:`com.avello.desktop${channel==='production'?'':'.'+channel}`,productName:channel==='production'?'Speakira':`Speakira ${channel}`,bundle:{createUpdaterArtifacts:signed},...(signed?{plugins:{updater:{pubkey:key,endpoints:[endpoint]}}}:{})};
 writeFileSync(new URL('../src-tauri/release.generated.json',import.meta.url),JSON.stringify(config,null,2)+'\n');
 console.log(`Prepared ${channel} configuration. No build, signing, upload, or publication was performed.`);

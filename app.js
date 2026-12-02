@@ -211,7 +211,7 @@ $('#say-custom').addEventListener('click', () => {
 });
 $('#download-transcript').addEventListener('click', () => {
   const items = viewingEntries || entries;
-  const body = `AVELLO — DEMO TRANSCRIPT\nPrepared sample translations, not a live recording.\n\n${items.map((entry) => `${getLanguage(entry.source).name}: ${phrases[entry.key][entry.source]}\n${getLanguage(entry.target).name}: ${phrases[entry.key][entry.target]}`).join('\n\n')}`;
+  const body = `SPEAKIRA — DEMO TRANSCRIPT\nPrepared sample translations, not a live recording.\n\n${items.map((entry) => `${getLanguage(entry.source).name}: ${phrases[entry.key][entry.source]}\n${getLanguage(entry.target).name}: ${phrases[entry.key][entry.target]}`).join('\n\n')}`;
   const url = URL.createObjectURL(new Blob([body], { type: 'text/plain;charset=utf-8' }));
   const link = document.createElement('a'); link.href = url; link.download = 'avello-demo-transcript.txt'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); toast('Demo transcript downloaded.');
 });

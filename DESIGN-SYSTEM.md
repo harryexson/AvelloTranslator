@@ -1,4 +1,4 @@
-# Avello — Closer
+# Speakira — Closer
 
 An initial design system for a face-to-face voice translator on iOS and Android. The job is to let two people understand each other while keeping their attention on the conversation.
 
@@ -6,9 +6,9 @@ An initial design system for a face-to-face voice translator on iOS and Android.
 
 The supplied workspace contained an empty Git repository and no application files, components, styles, or design tokens. There was no codebase design system to extract. This is a new system, grounded in the supplied image and competitor research.
 
-The reference image contributes soft violet, peach, and blue light; paired speaker surfaces; language selection before conversation; audible replay; and conversation repair tools. Avello changes the visual hierarchy: fewer gradients, quieter surfaces, generous readable transcripts, and a new waveform arch mark instead of the reference's spherical logo. The reference's Veyra name is not used.
+The reference image contributes soft violet, peach, and blue light; paired speaker surfaces; language selection before conversation; audible replay; and conversation repair tools. Speakira changes the visual hierarchy: fewer gradients, quieter surfaces, generous readable transcripts, and a new waveform arch mark instead of the reference's spherical logo. The reference's Veyra name is not used.
 
-[Omilo's website](https://omiloai.com/) was reviewed on October 10, 2026. It describes a shared phone, a top speaker area turned toward the other person, hold-to-speak and release-to-translate, and audible translated output. Avello adopts the useful shared-device interaction as a starting point while exploring quick repair phrases and explicit transcript saving. The supplied Google Play URL had no app identifier, so no specific store listing could be evaluated.
+[Omilo's website](https://omiloai.com/) was reviewed on October 10, 2026. It describes a shared phone, a top speaker area turned toward the other person, hold-to-speak and release-to-translate, and audible translated output. Speakira adopts the useful shared-device interaction as a starting point while exploring quick repair phrases and explicit transcript saving. The supplied Google Play URL had no app identifier, so no specific store listing could be evaluated.
 
 ## Direction
 
@@ -90,8 +90,8 @@ Next requirements to settle: release languages, turn-taking versus automatic lis
 
 ## Landing page and screen concepts
 
-The web landing page now carries the shared-phone idea through the full product story: the face-to-face hero, a three-step explanation, an interactive iOS/Android conversation preview, use cases, privacy notes, and an FAQ. It keeps the existing Iris and Apricot colors and the Manrope / DM Sans pairing. The supplied café image is used as the hero scene; the working copy is `assets/avello-conversation-hero-clean.png`.
+The web landing page now carries the shared-phone idea through the full product story: the face-to-face hero, a three-step explanation, an interactive iOS/Android conversation preview, use cases, privacy notes, and an FAQ. It keeps the existing Iris and Apricot colors and the Manrope / DM Sans pairing. The supplied café image is used as the hero scene; the working copy is `assets/speakira-conversation-hero-clean.png`.
 
-The screen gallery extends the original conversation preview with welcome, language selection, microphone permission context, quick phrases, saved history, saved phrases, profile preferences, and an Avello Plus concept. The Plus screen is intentionally labeled as a concept. There is no price, free trial, billing flow, or purchase action because those details have not been defined. The gallery screens are visual design assets in the web preview; the Expo app’s existing onboarding, setup, conversation, history, and settings flows remain separate native implementations.
+The screen gallery extends the original conversation preview with welcome, language selection, microphone permission context, quick phrases, saved history, saved phrases, profile preferences, and an Speakira Plus concept. The Plus screen is intentionally labeled as a concept. There is no price, free trial, billing flow, or purchase action because those details have not been defined. The gallery screens are visual design assets in the web preview; the Expo app’s existing onboarding, setup, conversation, history, and settings flows remain separate native implementations.
 
 The hero crops the supplied photograph responsively to keep both speakers visible, with the caption and message left to the site UI. Screen cards stack into a swipeable rail on narrow displays. The web preview’s microphone controls continue to use prepared sample phrases and browser speech synthesis; they do not record audio or demonstrate live translation.

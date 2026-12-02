@@ -1,6 +1,6 @@
-# Avello configuration
+# Speakira configuration
 
-Avello's business and billing APIs use Neon Postgres through Neon's serverless driver. They do not call Supabase. `DATABASE_URL` must contain the pooled Neon connection string and must remain a server-only secret.
+Speakira's business and billing APIs use Neon Postgres through Neon's serverless driver. They do not call Supabase. `DATABASE_URL` must contain the pooled Neon connection string and must remain a server-only secret.
 
 ## Local development
 
@@ -10,6 +10,6 @@ Database-backed sign-up, business workspaces, and billing accounts require `DATA
 
 ## Vercel Preview
 
-Add `DATABASE_URL` as a sensitive Preview environment variable to the linked `avello-translator` project, then redeploy the Preview. The database migration must be applied to the same Neon branch. The OpenAI key stays server-side as `OPENAI_API_KEY`.
+Add `DATABASE_URL` as a sensitive Preview environment variable to the linked `speakira-translator` project, then redeploy the Preview. The database migration must be applied to the same Neon branch. The OpenAI key stays server-side as `OPENAI_API_KEY`.
 
 Store and business subscriptions remain disabled until the provider keys, sandbox products, approved product bindings, and verified webhook configuration are in place. The Neon migration stores plan and usage state but never grants a paid entitlement by itself. See [BILLING-TEST-SETUP.md](BILLING-TEST-SETUP.md) for the test-mode checklist.

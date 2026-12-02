@@ -106,7 +106,7 @@ const server = createServer(async (req, res) => {
   if (req.url === "/health")
     return send(res, 200, {
       ready: configured,
-      service: "Avello",
+      service: "Speakira",
       purchasesEnabled: false,
     });
   try {
@@ -313,6 +313,6 @@ server.requestTimeout = 130000;
 server.headersTimeout = 15000;
 server.listen(Number(env.PORT || 8787), env.API_HOST || "127.0.0.1", () =>
   console.log(
-    `Avello API listening on port ${env.PORT || 8787}. Configured: ${configured}.`,
+    `Speakira API listening on port ${env.PORT || 8787}. Configured: ${configured}.`,
   ),
 );

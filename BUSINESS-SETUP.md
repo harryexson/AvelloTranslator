@@ -1,6 +1,6 @@
-# Avello business accounts and Neon setup
+# Speakira business accounts and Neon setup
 
-Avello stores business accounts, sessions, workspace data, subscriptions, and usage records in Neon Postgres. The API connects with the server-only `DATABASE_URL`; no Supabase project, key, or client is used.
+Speakira stores business accounts, sessions, workspace data, subscriptions, and usage records in Neon Postgres. The API connects with the server-only `DATABASE_URL`; no Supabase project, key, or client is used.
 
 ## Connect a Neon project
 

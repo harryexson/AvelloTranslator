@@ -1,4 +1,5 @@
 import { languageCodes, scenarios } from './business/catalog.mjs';
+import {accountRefreshMessage} from './billing/access-presentation.mjs';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 let config, state, mode = 'sign-in', pending = false, starting = false, recording = null, audio = null, audioUrl = null, turns = [], recordingTimer, requestController, epoch = 0;
@@ -27,7 +28,7 @@ function setMode(next) {
   $('#company-field').hidden = !signup; $('#scenario-field').hidden = !signup; $('#company').required = signup;
   $('#password').autocomplete = signup ? 'new-password' : 'current-password';
   $('#account-title').textContent = signup ? 'Make everyone feel welcome.' : 'Welcome back.';
-  $('#account-description').textContent = signup ? 'Create your organization’s Avello account.' : 'Sign in to your company’s Avello account.';
+  $('#account-description').textContent = signup ? 'Create your organization’s Speakira account.' : 'Sign in to your company’s Speakira account.';
   $('#account-submit').textContent = signup ? 'Create business account' : 'Sign in'; message('', '#account-message');
 }
 function stopAudio() { if (audio) { audio.pause(); audio = null; } if (audioUrl) { URL.revokeObjectURL(audioUrl); audioUrl = null; } }
@@ -53,6 +54,7 @@ async function renderState() {
   const identity=await api('identity');const result=await billingApi('accounts');if(ticket!==generation)return;
   businessAccounts=result.accounts.filter(a=>a.account.kind==='business');const previous=selectedAccount;selectedAccount=businessAccounts.some(a=>a.account.id===selectedAccount)?selectedAccount:businessAccounts[0]?.account.id||'';
   if(previous!==selectedAccount)clearVisitor();const chosen=businessAccounts.find(a=>a.account.id===selectedAccount);
+  document.querySelectorAll('a[href^="billing.html"]').forEach(link=>{link.href='billing.html'+(selectedAccount?'?account='+encodeURIComponent(selectedAccount):'');});
   $('#business-account-selector').replaceChildren(...businessAccounts.map(a=>new Option(a.account.name+' · '+a.role,a.account.id)));$('#business-account-selector').disabled=businessAccounts.length===0;
   const entitled=Boolean(chosen?.canInterpret&&chosen?.subscription?.active),speechReady=Boolean(chosen?.speechEnabled);
   state={user:identity.user,workspace:chosen?.account||null,subscription:{active:entitled&&speechReady,entitled,configured:true},access:chosen};
@@ -72,7 +74,7 @@ $('#account-form').addEventListener('submit',async event=>{
 });
 $('#workspace-form').addEventListener('submit',async event=>{event.preventDefault();const b=event.submitter;b.disabled=true;try{await billingApi('create-account',{kind:'business',name:$('#workspace-name').value.trim(),industry:$('#workspace-use-case').value,country:$('#workspace-country').value.trim().toUpperCase()});await renderState();}catch(error){message(error.message);}finally{b.disabled=false;}});
 $('#sign-out').onclick=async()=>{try{clearVisitor();await api('sign-out',{});generation++;state=null;$('#workspace-view').hidden=true;$('#account-view').hidden=false;$('#sign-out').hidden=true;message('','#account-message');}catch(error){message(error.message);}};
-async function refresh() { const buttons=[$('#refresh-subscription'),$('#check-purchase')];buttons.forEach(b=>b.disabled=true);try{await renderState();if(!state.subscription.active&&!state.access?.subscription?.active)message('No active business subscription was found. Check your organization in the web billing portal.');}catch(error){message(error.message);}finally{buttons.forEach(b=>b.disabled=false);} }
+async function refresh() { const buttons=[$('#refresh-subscription'),$('#check-purchase')];buttons.forEach(b=>b.disabled=true);try{const verified=selectedAccount?await billingApi('refresh-access',{account:selectedAccount}):null;await renderState();message(accountRefreshMessage(verified||state.access||{}));}catch(error){message(error.message);}finally{buttons.forEach(b=>b.disabled=false);} }
 $('#refresh-subscription').onclick=refresh;$('#check-purchase').onclick=refresh;
 $('#new-visitor').onclick=clearVisitor;
 $('#staff-language').onchange=updateLanguages;$('#visitor-language').onchange=updateLanguages;

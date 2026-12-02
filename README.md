@@ -1,4 +1,4 @@
-# Avello
+# Speakira
 
 A React Native + Expo application for two people sharing one phone. The mobile source is in `apps/mobile`; the real OpenAI speech backend is in `apps/api`. The original design reference remains at the repository root.
 
@@ -19,7 +19,7 @@ Tap your side to start recording and tap again to interpret. Auto detects either
 
 Run `npm run device:api`, then `npm run mobile`. Use Expo Go with the phone and computer on the same trusted Wi-Fi network. The launcher sets the public local backend address in ignored `apps/mobile/.env.local` and enables a local-only device session endpoint. Expo Go creates a short-lived secure session automatically; no tester code or OpenAI key is entered in the app. These sessions are restricted to the API host's private `/24` subnet and capped at 50 turns. Local HTTP is for development only; hosted/release builds require an HTTPS backend and authenticated sessions.
 
-Expo project: https://expo.dev/accounts/exsonlogistics/projects/avello
+Expo project: https://expo.dev/accounts/exsonlogistics/projects/speakira
 
 The project is linked and EAS Update is configured. Linking is not publishing; no successful EAS update upload or signed native build has yet been recorded. Expo Go uses a running development server. Published runtime-version updates require a matching development/preview build.
 

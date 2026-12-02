@@ -24,10 +24,10 @@ http.createServer(async (req, res) => {
     if (pathname === '/api/billing') return await billingHandler(req, res);
     if (pathname === '/api/business') return await businessHandler(req, res);
     const name = pathname === '/' ? 'index.html' : pathname.slice(1);
-    const allowed = ['showcase.html', 'showcase.css', 'showcase.js', 'developer.html', 'developer.css', 'developer.js', 'assets/avello-video-conversation.png', 'index.html', 'styles.css', 'app.js', 'design-tokens.json', 'DESIGN-SYSTEM.md', 'README.md', 'assets/avello-front-desk.jpg', 'assets/avello-shared-journey.jpg', 'assets/avello-colleagues.jpg', 'assets/avello-original-hero.jpg', 'assets/avello-campus-shared-phone.jpg', 'assets/avello-airport-help.jpg', 'assets/avello-restaurant-order.jpg', 'business.html', 'business.css', 'business.js', 'business-landing.js', 'business/catalog.mjs', 'billing/catalog.mjs', 'billing.html', 'billing.js', 'billing.css', 'personal.html', 'personal.js', 'personal.css'];
+    const allowed = ['showcase.html', 'showcase.css', 'showcase.js', 'developer.html', 'developer.css', 'developer.js', 'assets/speakira-video-conversation.png', 'index.html', 'styles.css', 'app.js', 'design-tokens.json', 'DESIGN-SYSTEM.md', 'README.md', 'assets/speakira-front-desk.jpg', 'assets/speakira-shared-journey.jpg', 'assets/speakira-colleagues.jpg', 'assets/speakira-original-hero.jpg', 'assets/speakira-campus-shared-phone.jpg', 'assets/speakira-airport-help.jpg', 'assets/speakira-restaurant-order.jpg', 'business.html', 'business.css', 'business.js', 'business-landing.js', 'business/catalog.mjs', 'billing/catalog.mjs', 'billing/stripe-environment.mjs', 'billing/access-presentation.mjs', 'billing.html', 'billing.js', 'billing.css', 'personal.html', 'personal.js', 'personal.css'];
     if (!allowed.includes(name)) { res.writeHead(404); res.end('Not found'); return; }
     const file = await readFile(path.join(root, name));
     res.writeHead(200, { 'Content-Type': `${types[path.extname(name)] || 'text/plain'}; charset=utf-8`, 'Cache-Control': 'no-cache' });
     res.end(file);
   } catch { res.writeHead(404); res.end('Not found'); }
-}).listen(Number(process.env.PORT) || 4173, '127.0.0.1', () => console.log(`Avello preview: http://127.0.0.1:${Number(process.env.PORT) || 4173}`));
+}).listen(Number(process.env.PORT) || 4173, '127.0.0.1', () => console.log(`Speakira preview: http://127.0.0.1:${Number(process.env.PORT) || 4173}`));

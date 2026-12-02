@@ -1,11 +1,11 @@
-# Avello Desktop and the four-module architecture
+# Speakira Desktop and the four-module architecture
 
 Date: 2026-10-28. Local engineering foundation; not a production release.
 
 ## Audit
 - Existing npm/CommonJS root serves plain JavaScript web pages. Mobile: Expo 57 / React Native 0.86 / React 19 / TypeScript 6. No desktop, reusable WebRTC SFU/signaling, central Developer Dashboard or feature-flag service was found. Do not treat those requested services as existing integrations.
 - Reuse api/business.mjs Neon identity and api/billing.mjs account membership, language allowlist, quota reservations, provider gateway and usage settlement. Existing apps/api/server.mjs is private test infrastructure, not a new desktop backend.
-- Existing repository branch fix/avello-auth-billing-entitlements has untracked agent skills, attachments and app.json; preserved. No reset, migration, deployment or provider call is required by this foundation.
+- Existing repository branch fix/speakira-auth-billing-entitlements has untracked agent skills, attachments and app.json; preserved. No reset, migration, deployment or provider call is required by this foundation.
 - Node 24.14.0, npm 11.21.1, WebView2 156 present. Rust/Cargo not found in PATH or default cargo directory. VS Installer exists; vswhere found no installed x64 C++ workload. Native launch/NSIS/MSI cannot be certified here yet.
 
 ## Reference lock
@@ -44,9 +44,9 @@ Rust gateway only accepts named existing actions and one compile-time HTTPS orig
 ## Run locally
 Install Rust via rustup with MSVC toolchain, Visual Studio C++ Build Tools/Windows SDK and WebView2. Open a fresh developer terminal:
 ```powershell
-cd 'C:\Users\harry\OneDrive\Documents\ChatGPT\Avello'
+cd 'C:\Users\harry\OneDrive\Documents\ChatGPT\Speakira'
 npm --prefix apps/desktop ci
-$env:AVELLO_API_ORIGIN = 'https://YOUR-EXISTING-AVELLO-HOST'
+$env:AVELLO_API_ORIGIN = 'https://YOUR-EXISTING-SPEAKIRA-HOST'
 npm --prefix apps/desktop run tauri -- dev
 ```
 Use an existing personal/business account with interpretation access; backend must already have DATABASE_URL, OPENAI_API_KEY and AVELLO_METERED_SPEECH_ENABLED configured. Do not set provider keys in Vite or desktop environment files. Browser-only npm --prefix apps/desktop run dev is a truthful UI preview and cannot authenticate.
